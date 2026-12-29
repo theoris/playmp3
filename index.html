@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP3 Web Player</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">MP3 Web Player</h1>
+                    <p class="brand-subtitle">เล่นเพลงจากโฟลเดอร์ mp3 หรือเปิดไฟล์เสียงจากเครื่องคุณ</p>
+                </div>
+            </div>
+
+            <div class="source-tabs" role="tablist" aria-label="เลือกแหล่งเพลง">
+                <button id="tab-default" class="source-tab active" type="button" role="tab" aria-selected="true">
+                    <span>Default MP3</span>
+                    <span id="default-count" class="badge">0</span>
+                </button>
+                <button id="tab-local" class="source-tab" type="button" role="tab" aria-selected="false">
+                    <span>ไฟล์ในเครื่อง</span>
+                    <span id="local-count" class="badge">0</span>
+                </button>
+            </div>
+        </header>
+
+        <div id="alert-banner" class="banner hidden" role="alert">
+            <span id="alert-text"></span>
+            <button id="alert-close" class="banner-close" type="button" aria-label="ปิดข้อความ">&times;</button>
+        </div>
+
+        <main class="layout">
+            <section id="player-card" class="panel player-card" aria-label="เครื่องเล่นเพลง">
+                <div class="artwork-wrap">
+                    <div class="disc" aria-hidden="true">
+                        <div class="disc-inner">
+                            <div class="eq-bars">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="now-playing">
+                    <span id="track-source-pill" class="track-source-pill">Default MP3</span>
+                    <h2 id="track-title" class="track-title">ยังไม่ได้เลือกเพลง</h2>
+                    <p id="track-artist" class="track-artist">เพิ่มไฟล์ลงโฟลเดอร์ mp3 หรือเลือกไฟล์จากเครื่อง</p>
+                </div>
+
+                <div class="seek-group">
+                    <input id="seek-bar" class="range" type="range" min="0" max="100" step="0.1" value="0" aria-label="แถบเลื่อนตำแหน่งเพลง">
+                    <div class="time-row">
+                        <span id="current-time">00:00</span>
+                        <span id="total-time">00:00</span>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="btn-shuffle" class="icon-btn" type="button" title="สุ่มเพลง (Shuffle / S)" aria-label="สุ่มเพลง" aria-pressed="false">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 3 21 3 21 8"></polyline>
+                            <line x1="4" y1="20" x2="21" y2="3"></line>
+                            <polyline points="21 16 21 21 16 21"></polyline>
+                            <line x1="15" y1="15" x2="21" y2="21"></line>
+                            <line x1="4" y1="4" x2="9" y2="9"></line>
+                        </svg>
+                    </button>
+
+                    <button id="btn-prev" class="icon-btn" type="button" title="เพลงก่อนหน้า (P)" aria-label="เพลงก่อนหน้า">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+                        </svg>
+                    </button>
+
+                    <button id="btn-play" class="play-btn" type="button" title="เล่น / หยุดชั่วคราว (Space)" aria-label="เล่นเพลง">
+                        <svg id="icon-play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"></path>
+                        </svg>
+                        <svg id="icon-pause" class="hidden" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+                        </svg>
+                    </button>
+
+                    <button id="btn-next" class="icon-btn" type="button" title="เพลงถัดไป (N)" aria-label="เพลงถัดไป">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+                        </svg>
+                    </button>
+
+                    <button id="btn-stop" class="icon-btn" type="button" title="หยุดเพลง (Stop)" aria-label="หยุดเพลง">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                        </svg>
+                    </button>
+
+                    <button id="btn-loop" class="icon-btn" type="button" title="วนซ้ำ (Loop / L)" aria-label="โหมดวนซ้ำ">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 1 21 5 17 9"></polyline>
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                            <polyline points="7 23 3 19 7 15"></polyline>
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                        </svg>
+                        <span id="loop-one-dot" class="loop-one-dot hidden">1</span>
+                    </button>
+                </div>
+
+                <div class="volume-row">
+                    <button id="btn-mute" class="icon-btn" type="button" title="ปิด/เปิดเสียง (M)" aria-label="ปิดหรือเปิดเสียง">
+                        <svg id="icon-vol-on" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                        <svg id="icon-vol-off" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </button>
+                    <input id="volume-bar" class="range" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="ระดับเสียง">
+                    <span id="volume-value" class="volume-value">85%</span>
+                </div>
+
+                <div class="mode-status">
+                    <span id="chip-loop" class="status-chip">วนซ้ำ: ปิด</span>
+                    <span id="chip-shuffle" class="status-chip">สุ่ม: ปิด</span>
+                </div>
+            </section>
+
+            <section class="panel playlist-card" aria-label="รายการเพลง">
+                <div class="playlist-header">
+                    <div class="playlist-header-top">
+                        <div class="playlist-title-group">
+                            <h2 id="playlist-heading" class="playlist-title">รายการเพลง (Default MP3)</h2>
+                            <span id="playlist-count" class="badge">0</span>
+                        </div>
+                        <div class="local-actions">
+                            <button id="btn-add-files" class="btn btn-primary" type="button" title="เลือกไฟล์เสียงจากเครื่อง">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M5 12h14"></path>
+                                </svg>
+                                เลือกไฟล์
+                            </button>
+                            <button id="btn-add-folder" class="btn" type="button" title="เลือกทั้งโฟลเดอร์จากเครื่อง">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                                เลือกโฟลเดอร์
+                            </button>
+                            <button id="btn-clear-local" class="btn btn-danger hidden" type="button" title="ล้างรายการเพลงในเครื่อง">
+                                ล้างรายการ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="search-wrap">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input id="search-input" class="search-input" type="search" placeholder="ค้นหาชื่อเพลง ศิลปิน หรือโฟลเดอร์..." aria-label="ค้นหาเพลง">
+                    </div>
+                </div>
+
+                <div class="playlist-meta">
+                    <span id="playlist-updated">ลากไฟล์หรือโฟลเดอร์มาวางบนหน้านี้เพื่อเพิ่มเพลงได้ทันที</span>
+                    <span id="playlist-filtered-info"></span>
+                </div>
+
+                <ul id="track-list" class="track-list" aria-label="รายชื่อเพลง"></ul>
+
+                <div id="empty-state" class="empty-state hidden">
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                    <h3 id="empty-title">ยังไม่มีเพลงในรายการ</h3>
+                    <p id="empty-desc">วางไฟล์ <code>.mp3</code> ลงในโฟลเดอร์ <code>mp3/</code> แล้วรัน <code>publish.bat</code> หรือกดเลือกไฟล์/ลากวางจากเครื่องของคุณ</p>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            คีย์ลัด: <kbd>Space</kbd> เล่น/หยุด &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> ข้าม 5 วินาที &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> เพิ่ม/ลดเสียง &middot; <kbd>N</kbd>/<kbd>P</kbd> เพลงถัดไป/ก่อนหน้า &middot; <kbd>L</kbd> วนซ้ำ &middot; <kbd>S</kbd> สุ่ม &middot; <kbd>M</kbd> ปิดเสียง
+        </footer>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input id="input-files" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" class="hidden">
+    <input id="input-folder" type="file" webkitdirectory directory multiple class="hidden">
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+        <div class="drop-box">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <h2>วางไฟล์เพลงหรือโฟลเดอร์ที่นี่</h2>
+            <p>รองรับ .mp3, .wav, .ogg, .m4a, .flac, .aac, .opus (เล่นในเครื่องทันที ไม่อัปโหลด)</p>
+        </div>
+    </div>
+
+    <audio id="audio" preload="metadata"></audio>
+    <script src="mp3/playlist.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
