@@ -7,7 +7,29 @@
     var CUSTOM_RADIOS_KEY = 'app33_custom_radios_v1';
     var CUSTOM_PODCASTS_KEY = 'app33_custom_podcasts_v1';
     var FAVORITES_KEY = 'app33_favorites_v1';
+    var REMOVED_ITEMS_KEY = 'app33_removed_items_v1';
+    var OVERRIDES_KEY = 'app33_item_overrides_v1';
     var MAX_EPISODES = 50;
+
+    var LANG_NAMES = {
+        All: 'All Languages',
+        EN: 'English',
+        TH: 'Thai',
+        JP: 'Japanese',
+        ZH: 'Chinese',
+        ES: 'Spanish',
+        FR: 'French',
+        RU: 'Russian',
+        AR: 'Arabic',
+        KR: 'Korean',
+        LA: 'Lao',
+        MM: 'Myanmar (Burmese)',
+        VN: 'Vietnamese',
+        TR: 'Turkish',
+        MN: 'Mongolian',
+        IN: 'Indian',
+        Other: 'Other'
+    };
 
     var SKINS = [
         { id: 'midnight', name: 'Midnight Studio', type: 'Dark Glass', colors: ['#0b0e14', '#151b28', '#38bdf8', '#818cf8'] },
@@ -33,6 +55,9 @@
         customPodcasts: [],
         favorites: [],              // persisted non-local favorite records
         sessionLocalFavKeys: {},    // favKey -> true (in-memory only)
+        removedItems: { radios: [], podcasts: [], mp3: [] },
+        itemOverrides: {},          // key -> partial edited fields
+        editContext: null,
         podcastCache: {},           // showId -> episodes[]
         drawerOpen: false,
         activeTab: 'mp3',           // 'mp3' | 'radio' | 'podcast' | 'love'
@@ -107,6 +132,7 @@
         launchCountLove: document.getElementById('launch-count-love'),
         drawerBackdrop: document.getElementById('drawer-backdrop'),
         libraryDrawer: document.getElementById('library-drawer'),
+        btnRestoreDefaults: document.getElementById('btn-restore-defaults'),
         btnCloseDrawer: document.getElementById('btn-close-drawer'),
         tabMp3: document.getElementById('tab-mp3'),
         tabRadio: document.getElementById('tab-radio'),
@@ -159,7 +185,19 @@
         emptyDesc: document.getElementById('empty-desc'),
         inputFiles: document.getElementById('input-files'),
         inputFolder: document.getElementById('input-folder'),
-        dropOverlay: document.getElementById('drop-overlay')
+        dropOverlay: document.getElementById('drop-overlay'),
+        editModal: document.getElementById('edit-modal'),
+        editModalBackdrop: document.getElementById('edit-modal-backdrop'),
+        btnCloseEdit: document.getElementById('btn-close-edit'),
+        btnCancelEdit: document.getElementById('btn-cancel-edit'),
+        formEditItem: document.getElementById('form-edit-item'),
+        editNameInput: document.getElementById('edit-name-input'),
+        editSubInput: document.getElementById('edit-sub-input'),
+        editUrlInput: document.getElementById('edit-url-input'),
+        btnCopyEditUrl: document.getElementById('btn-copy-edit-url'),
+        editMetaRow: document.getElementById('edit-meta-row'),
+        editCatInput: document.getElementById('edit-cat-input'),
+        editLangInput: document.getElementById('edit-lang-input')
     };
 
     /* ---------------- Storage Helpers ---------------- */
@@ -216,6 +254,8 @@
         var radios = readJsonStorage(CUSTOM_RADIOS_KEY, []);
         var podcasts = readJsonStorage(CUSTOM_PODCASTS_KEY, []);
         var favs = readJsonStorage(FAVORITES_KEY, []);
+        var removed = readJsonStorage(REMOVED_ITEMS_KEY, {});
+        var overrides = readJsonStorage(OVERRIDES_KEY, {});
         state.customRadios = Array.isArray(radios) ? radios.map(function (r) {
             return Object.assign({}, r, { isCustom: true });
         }) : [];
@@ -225,11 +265,38 @@
         state.favorites = Array.isArray(favs) ? favs.filter(function (f) {
             return f && typeof f.favKey === 'string' && f.type !== 'local';
         }) : [];
+        state.removedItems = {
+            radios: Array.isArray(removed && removed.radios) ? removed.radios : [],
+            podcasts: Array.isArray(removed && removed.podcasts) ? removed.podcasts : [],
+            mp3: Array.isArray(removed && removed.mp3) ? removed.mp3 : []
+        };
+        state.itemOverrides = (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) ? overrides : {};
     }
 
     function saveCustomRadios() { writeJsonStorage(CUSTOM_RADIOS_KEY, state.customRadios); }
     function saveCustomPodcasts() { writeJsonStorage(CUSTOM_PODCASTS_KEY, state.customPodcasts); }
     function saveFavorites() { writeJsonStorage(FAVORITES_KEY, state.favorites); }
+    function saveRemovedItems() { writeJsonStorage(REMOVED_ITEMS_KEY, state.removedItems); }
+    function saveItemOverrides() { writeJsonStorage(OVERRIDES_KEY, state.itemOverrides); }
+
+    function hasCatalogChanges() {
+        return state.removedItems.radios.length > 0 ||
+            state.removedItems.podcasts.length > 0 ||
+            state.removedItems.mp3.length > 0 ||
+            Object.keys(state.itemOverrides).length > 0;
+    }
+
+    function restoreDefaults() {
+        state.removedItems = { radios: [], podcasts: [], mp3: [] };
+        state.itemOverrides = {};
+        saveRemovedItems();
+        saveItemOverrides();
+        if (state.playingSource === 'mp3') {
+            state.playingQueue = getVisibleMp3Tracks();
+        }
+        showBanner('Catalog defaults restored.', 'info');
+        renderAll();
+    }
 
     /* ---------------- Skins ---------------- */
 
@@ -429,10 +496,11 @@
 
     function playFavoriteEntry(entry) {
         if (entry.type === 'mp3') {
-            var mp3Idx = state.mp3Tracks.findIndex(function (t) { return t.url === entry.url; });
+            var visibleMp3 = getVisibleMp3Tracks();
+            var mp3Idx = visibleMp3.findIndex(function (t) { return t.url === entry.url; });
             if (mp3Idx >= 0) {
                 state.playingSource = 'mp3';
-                state.playingQueue = state.mp3Tracks;
+                state.playingQueue = visibleMp3;
                 loadTrackAt(mp3Idx, true);
             } else {
                 var singleMp3 = {
@@ -621,6 +689,183 @@
         return span;
     }
 
+    function createLangTag(code) {
+        var fullName = LANG_NAMES[code] || code;
+        var span = createTag(code, 'tag-lang');
+        span.setAttribute('data-tooltip', fullName);
+        span.setAttribute('title', fullName);
+        return span;
+    }
+
+    function createEditButton(onClick) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'track-edit';
+        btn.innerHTML = '&#9998;';
+        btn.title = 'Edit / View URL';
+        btn.setAttribute('aria-label', 'Edit item');
+        btn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            onClick();
+        });
+        return btn;
+    }
+
+    function createRemoveButton(label, onClick) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'track-remove';
+        btn.title = label || 'Remove';
+        btn.setAttribute('aria-label', label || 'Remove');
+        btn.textContent = '×';
+        btn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            onClick();
+        });
+        return btn;
+    }
+
+    function openEditModal(ctx) {
+        state.editContext = ctx;
+        el.editNameInput.value = ctx.name || '';
+        el.editSubInput.value = ctx.subtitle || '';
+        el.editUrlInput.value = ctx.url || '';
+        el.editUrlInput.readOnly = Boolean(ctx.urlReadOnly);
+        el.btnCopyEditUrl.textContent = 'Copy';
+        el.editMetaRow.classList.toggle('hidden', !ctx.showMeta);
+        if (ctx.showMeta) {
+            el.editCatInput.value = ctx.category || 'Music';
+            el.editLangInput.value = ctx.lang || 'EN';
+        }
+        el.editModal.classList.remove('hidden');
+        el.editNameInput.focus();
+    }
+
+    function closeEditModal() {
+        state.editContext = null;
+        el.editModal.classList.add('hidden');
+    }
+
+    function syncPlayingTrackIfEdited(matchSource, matchId, fields, reloadStream) {
+        if (state.playingSource !== matchSource || state.playingId !== matchId) return;
+        var current = state.playingQueue[state.currentIndex];
+        if (!current) return;
+        if (typeof fields.title === 'string') current.title = fields.title;
+        if (typeof fields.artist === 'string') current.artist = fields.artist;
+        if (typeof fields.category === 'string') current.category = fields.category;
+        if (typeof fields.lang === 'string') current.lang = fields.lang;
+        if (reloadStream && typeof fields.url === 'string' && fields.url !== current.url) {
+            current.url = fields.url;
+            current.streamType = HLS_RE.test(fields.url) ? 'hls' : 'audio';
+            loadTrackAt(state.currentIndex, state.isPlaying);
+        } else {
+            updateNowPlayingUI();
+            updateMediaSession(current);
+        }
+    }
+
+    function saveEditModal(e) {
+        e.preventDefault();
+        var ctx = state.editContext;
+        if (!ctx) return;
+
+        var newName = el.editNameInput.value.trim();
+        var newSub = el.editSubInput.value.trim();
+        var newUrl = el.editUrlInput.value.trim();
+        var newCat = el.editCatInput.value;
+        var newLang = el.editLangInput.value;
+
+        if (!newName) {
+            showBanner('Name / Title cannot be empty.');
+            return;
+        }
+        if (!ctx.urlReadOnly && (ctx.kind === 'radio' || ctx.kind === 'podcast' || ctx.kind === 'episode') && !isValidHttpUrl(newUrl)) {
+            showBanner('Enter a valid http:// or https:// URL.');
+            return;
+        }
+
+        if (ctx.kind === 'radio') {
+            var rStreamType = HLS_RE.test(newUrl) ? 'hls' : 'audio';
+            if (ctx.isCustom) {
+                var rIdx = state.customRadios.findIndex(function (r) { return r.id === ctx.id; });
+                if (rIdx >= 0) {
+                    state.customRadios[rIdx] = Object.assign({}, state.customRadios[rIdx], {
+                        name: newName, genre: newSub, url: newUrl, category: newCat, lang: newLang, streamType: rStreamType
+                    });
+                    saveCustomRadios();
+                }
+            } else {
+                state.itemOverrides['radio:' + ctx.id] = {
+                    name: newName, genre: newSub, url: newUrl, category: newCat, lang: newLang, streamType: rStreamType
+                };
+                saveItemOverrides();
+            }
+            syncPlayingTrackIfEdited('radio', ctx.id, {
+                title: newName, artist: newSub, url: newUrl, category: newCat, lang: newLang
+            }, true);
+        } else if (ctx.kind === 'podcast') {
+            var pKind = AUDIO_EXT_RE.test(newUrl) ? 'audio' : 'rss';
+            if (ctx.isCustom) {
+                var pIdx = state.customPodcasts.findIndex(function (p) { return p.id === ctx.id; });
+                if (pIdx >= 0) {
+                    state.customPodcasts[pIdx] = Object.assign({}, state.customPodcasts[pIdx], {
+                        name: newName, author: newSub, url: newUrl, category: newCat, lang: newLang, kind: pKind, autoNamed: false
+                    });
+                    saveCustomPodcasts();
+                }
+            } else {
+                state.itemOverrides['podcast:' + ctx.id] = {
+                    name: newName, author: newSub, url: newUrl, category: newCat, lang: newLang, kind: pKind
+                };
+                saveItemOverrides();
+            }
+            if (ctx.url !== newUrl) delete state.podcastCache[ctx.id];
+            if (state.activePodcastShow && state.activePodcastShow.id === ctx.id) {
+                state.activePodcastShow = Object.assign({}, state.activePodcastShow, {
+                    name: newName, author: newSub, url: newUrl, category: newCat, lang: newLang, kind: pKind
+                });
+            }
+        } else if (ctx.kind === 'mp3') {
+            state.itemOverrides['mp3:' + ctx.origKey] = {
+                title: newName, artist: newSub, url: newUrl
+            };
+            saveItemOverrides();
+            syncPlayingTrackIfEdited('mp3', ctx.id, {
+                title: newName, artist: newSub, url: newUrl
+            }, true);
+        } else if (ctx.kind === 'local') {
+            var lIdx = state.localTracks.findIndex(function (t) { return t.id === ctx.id; });
+            if (lIdx >= 0) {
+                state.localTracks[lIdx].title = newName;
+                state.localTracks[lIdx].artist = newSub;
+                syncPlayingTrackIfEdited('local', ctx.id, { title: newName, artist: newSub }, false);
+            }
+        } else if (ctx.kind === 'episode') {
+            var epIdx = state.activePodcastEpisodes.findIndex(function (ep) { return ep.id === ctx.id; });
+            if (epIdx >= 0) {
+                state.activePodcastEpisodes[epIdx].title = newName;
+                state.activePodcastEpisodes[epIdx].artist = newSub;
+                state.activePodcastEpisodes[epIdx].url = newUrl;
+                syncPlayingTrackIfEdited('podcast', ctx.id, { title: newName, artist: newSub, url: newUrl }, true);
+            }
+        } else if (ctx.kind === 'love') {
+            var fIdx = state.favorites.findIndex(function (f) { return f.favKey === ctx.favKey; });
+            if (fIdx >= 0) {
+                state.favorites[fIdx] = Object.assign({}, state.favorites[fIdx], {
+                    title: newName,
+                    subtitle: newSub,
+                    url: ctx.urlReadOnly ? state.favorites[fIdx].url : newUrl,
+                    category: ctx.showMeta ? newCat : state.favorites[fIdx].category,
+                    lang: ctx.showMeta ? newLang : state.favorites[fIdx].lang
+                });
+                saveFavorites();
+            }
+        }
+
+        closeEditModal();
+        renderAll();
+    }
+
     function categoryTagClass(cat) {
         if (cat === 'Music') return 'tag-music';
         if (cat === 'Knowledge') return 'tag-knowledge';
@@ -629,8 +874,35 @@
 
     /* ---------------- Collections ---------------- */
 
-    function getAllRadios() { return state.customRadios.concat(state.catalogRadios); }
-    function getAllPodcasts() { return state.customPodcasts.concat(state.catalogPodcasts); }
+    function getVisibleMp3Tracks() {
+        return state.mp3Tracks
+            .filter(function (t) { return state.removedItems.mp3.indexOf(t.origUrl || t.url) === -1; })
+            .map(function (t) {
+                var key = 'mp3:' + (t.origUrl || t.url);
+                var ov = state.itemOverrides[key];
+                return ov ? Object.assign({}, t, ov) : t;
+            });
+    }
+
+    function getAllRadios() {
+        var catalog = state.catalogRadios
+            .filter(function (r) { return state.removedItems.radios.indexOf(r.id) === -1; })
+            .map(function (r) {
+                var ov = state.itemOverrides['radio:' + r.id];
+                return ov ? Object.assign({}, r, ov, { isEdited: true }) : r;
+            });
+        return state.customRadios.concat(catalog);
+    }
+
+    function getAllPodcasts() {
+        var catalog = state.catalogPodcasts
+            .filter(function (p) { return state.removedItems.podcasts.indexOf(p.id) === -1; })
+            .map(function (p) {
+                var ov = state.itemOverrides['podcast:' + p.id];
+                return ov ? Object.assign({}, p, ov, { isEdited: true }) : p;
+            });
+        return state.customPodcasts.concat(catalog);
+    }
 
     function matchesFilters(item) {
         if (state.categoryFilter !== 'All') {
@@ -694,6 +966,7 @@
                     folder: t.folder || '',
                     album: t.folder || 'MP3',
                     url: t.file,
+                    origUrl: t.file,
                     streamType: 'audio',
                     isLive: false,
                     source: 'mp3',
@@ -705,14 +978,15 @@
     function loadMp3Playlist() {
         var apply = function (tracks, allowAutoSelect) {
             state.mp3Tracks = tracks;
-            if (allowAutoSelect && state.playingSource === null && tracks.length > 0) {
+            var visible = getVisibleMp3Tracks();
+            if (allowAutoSelect && state.playingSource === null && visible.length > 0) {
                 state.playingSource = 'mp3';
-                state.playingQueue = tracks;
+                state.playingQueue = visible;
                 loadTrackAt(0, false);
             } else if (state.playingSource === 'mp3' && !state.isPlaying) {
-                state.playingQueue = tracks;
-                if (state.currentIndex >= tracks.length) {
-                    state.currentIndex = tracks.length > 0 ? 0 : -1;
+                state.playingQueue = visible;
+                if (state.currentIndex >= visible.length) {
+                    state.currentIndex = visible.length > 0 ? 0 : -1;
                 }
             }
             renderAll();
@@ -913,9 +1187,10 @@
 
     function playAudio() {
         if (state.playingQueue.length === 0) {
-            if (state.mp3Tracks.length > 0) {
+            var visibleMp3 = getVisibleMp3Tracks();
+            if (visibleMp3.length > 0) {
                 state.playingSource = 'mp3';
-                state.playingQueue = state.mp3Tracks;
+                state.playingQueue = visibleMp3;
                 loadTrackAt(0, true);
                 return;
             }
@@ -1109,16 +1384,79 @@
         playRadioStation(item.id);
     }
 
-    function deleteCustomRadio(radioId) {
-        var wasPlayingThis = state.playingSource === 'radio' && state.playingId === radioId;
-        state.customRadios = state.customRadios.filter(function (r) { return r.id !== radioId; });
-        saveCustomRadios();
+    function removeRadioItem(radio) {
+        var wasPlayingThis = state.playingSource === 'radio' && state.playingId === radio.id;
+        if (radio.isCustom) {
+            state.customRadios = state.customRadios.filter(function (r) { return r.id !== radio.id; });
+            saveCustomRadios();
+        } else {
+            if (state.removedItems.radios.indexOf(radio.id) === -1) {
+                state.removedItems.radios.push(radio.id);
+                saveRemovedItems();
+            }
+        }
         if (wasPlayingThis) {
             stopAudio();
             state.playingQueue = [];
             state.currentIndex = -1;
             state.playingId = null;
             updateNowPlayingUI();
+        }
+        renderAll();
+    }
+
+    function removeMp3Item(track) {
+        var origKey = track.origUrl || track.url;
+        var wasPlayingThis = state.playingSource === 'mp3' && state.playingId === track.id;
+        if (state.removedItems.mp3.indexOf(origKey) === -1) {
+            state.removedItems.mp3.push(origKey);
+            saveRemovedItems();
+        }
+        if (wasPlayingThis) {
+            stopAudio();
+            state.playingQueue = getVisibleMp3Tracks();
+            state.currentIndex = -1;
+            state.playingId = null;
+            updateNowPlayingUI();
+        }
+        renderAll();
+    }
+
+    function removePodcastEpisode(index) {
+        if (index < 0 || index >= state.activePodcastEpisodes.length) return;
+        var ep = state.activePodcastEpisodes[index];
+        var wasPlayingThis = state.playingSource === 'podcast' && state.playingId === ep.id;
+        state.activePodcastEpisodes.splice(index, 1);
+        if (wasPlayingThis) {
+            stopAudio();
+            state.playingQueue = state.activePodcastEpisodes;
+            state.currentIndex = -1;
+            state.playingId = null;
+            updateNowPlayingUI();
+        }
+        renderAll();
+    }
+
+    function removePodcastShow(show) {
+        if (show.isCustom) {
+            state.customPodcasts = state.customPodcasts.filter(function (p) { return p.id !== show.id; });
+            delete state.podcastCache[show.id];
+            saveCustomPodcasts();
+        } else {
+            if (state.removedItems.podcasts.indexOf(show.id) === -1) {
+                state.removedItems.podcasts.push(show.id);
+                saveRemovedItems();
+            }
+        }
+        if (state.activePodcastShow && state.activePodcastShow.id === show.id) {
+            state.activePodcastShow = null;
+            state.activePodcastEpisodes = [];
+            if (state.playingSource === 'podcast') {
+                stopAudio();
+                state.playingQueue = [];
+                state.currentIndex = -1;
+                updateNowPlayingUI();
+            }
         }
         renderAll();
     }
@@ -1324,20 +1662,8 @@
     }
 
     function deleteCustomPodcast(showId) {
-        state.customPodcasts = state.customPodcasts.filter(function (p) { return p.id !== showId; });
-        delete state.podcastCache[showId];
-        saveCustomPodcasts();
-        if (state.activePodcastShow && state.activePodcastShow.id === showId) {
-            state.activePodcastShow = null;
-            state.activePodcastEpisodes = [];
-            if (state.playingSource === 'podcast') {
-                stopAudio();
-                state.playingQueue = [];
-                state.currentIndex = -1;
-                updateNowPlayingUI();
-            }
-        }
-        renderAll();
+        var show = getAllPodcasts().find(function (p) { return p.id === showId; });
+        if (show) removePodcastShow(show);
     }
 
     /* ---------------- Local Files & Drag/Drop ---------------- */
@@ -1534,7 +1860,8 @@
     /* ---------------- Rendering ---------------- */
 
     function renderCounts() {
-        var mp3Total = state.mp3Tracks.length + state.localTracks.length;
+        var visibleMp3 = getVisibleMp3Tracks();
+        var mp3Total = visibleMp3.length + state.localTracks.length;
         var radioTotal = getAllRadios().length;
         var podcastTotal = getAllPodcasts().length;
         var loveTotal = getAllFavoriteEntries().length;
@@ -1548,8 +1875,9 @@
         el.countRadio.textContent = String(radioTotal);
         el.countPodcast.textContent = String(podcastTotal);
         el.countLove.textContent = String(loveTotal);
-        el.countGithub.textContent = String(state.mp3Tracks.length);
+        el.countGithub.textContent = String(visibleMp3.length);
         el.countLocal.textContent = String(state.localTracks.length);
+        el.btnRestoreDefaults.classList.toggle('hidden', !hasCatalogChanges());
     }
 
     function renderLauncherState() {
@@ -1718,18 +2046,25 @@
             }
             var favEntry = getFavEntryForTrack(t);
             if (favEntry) actions.appendChild(createFavButton(favEntry));
-            if (isLocal) {
-                var rm = document.createElement('button');
-                rm.type = 'button';
-                rm.className = 'track-remove';
-                rm.setAttribute('aria-label', 'Remove');
-                rm.textContent = '×';
-                rm.addEventListener('click', function (ev) {
-                    ev.stopPropagation();
-                    removeLocalTrack(idx);
+
+            actions.appendChild(createEditButton(function () {
+                openEditModal({
+                    kind: sourceKey === 'podcast' ? 'episode' : sourceKey,
+                    id: t.id,
+                    origKey: t.origUrl || t.url,
+                    name: t.title,
+                    subtitle: t.artist || '',
+                    url: t.url,
+                    urlReadOnly: isLocal,
+                    showMeta: false
                 });
-                actions.appendChild(rm);
-            }
+            }));
+
+            actions.appendChild(createRemoveButton('Remove', function () {
+                if (isLocal) removeLocalTrack(idx);
+                else if (sourceKey === 'mp3') removeMp3Item(t);
+                else if (sourceKey === 'podcast') removePodcastEpisode(idx);
+            }));
 
             li.appendChild(num);
             li.appendChild(info);
@@ -1794,7 +2129,7 @@
                 sub.appendChild(genre);
             }
             sub.appendChild(createTag(r.category, categoryTagClass(r.category)));
-            sub.appendChild(createTag(r.lang, ''));
+            sub.appendChild(createLangTag(r.lang));
             if (r.streamType === 'hls' || HLS_RE.test(r.url)) sub.appendChild(createTag('HLS', 'tag-hls'));
             if (r.isCustom) sub.appendChild(createTag('Custom', 'tag-custom'));
             info.appendChild(title);
@@ -1814,18 +2149,23 @@
                 category: r.category,
                 lang: r.lang
             }));
-            if (r.isCustom) {
-                var rm = document.createElement('button');
-                rm.type = 'button';
-                rm.className = 'track-remove';
-                rm.setAttribute('aria-label', 'Delete station');
-                rm.textContent = '×';
-                rm.addEventListener('click', function (ev) {
-                    ev.stopPropagation();
-                    deleteCustomRadio(r.id);
+            actions.appendChild(createEditButton(function () {
+                openEditModal({
+                    kind: 'radio',
+                    id: r.id,
+                    isCustom: Boolean(r.isCustom),
+                    name: r.name,
+                    subtitle: r.genre || '',
+                    url: r.url,
+                    category: r.category || 'Music',
+                    lang: r.lang || 'EN',
+                    urlReadOnly: false,
+                    showMeta: true
                 });
-                actions.appendChild(rm);
-            }
+            }));
+            actions.appendChild(createRemoveButton('Remove station', function () {
+                removeRadioItem(r);
+            }));
 
             li.appendChild(num);
             li.appendChild(info);
@@ -1899,7 +2239,7 @@
                 sub.appendChild(author);
             }
             sub.appendChild(createTag(p.category, categoryTagClass(p.category)));
-            sub.appendChild(createTag(p.lang, ''));
+            sub.appendChild(createLangTag(p.lang));
             sub.appendChild(createTag(p.kind === 'audio' ? 'AUDIO' : 'RSS', ''));
             if (p.isCustom) sub.appendChild(createTag('Custom', 'tag-custom'));
             info.appendChild(title);
@@ -1919,18 +2259,23 @@
                 category: p.category,
                 lang: p.lang
             }));
-            if (p.isCustom) {
-                var rm = document.createElement('button');
-                rm.type = 'button';
-                rm.className = 'track-remove';
-                rm.setAttribute('aria-label', 'Delete podcast');
-                rm.textContent = '×';
-                rm.addEventListener('click', function (ev) {
-                    ev.stopPropagation();
-                    deleteCustomPodcast(p.id);
+            actions.appendChild(createEditButton(function () {
+                openEditModal({
+                    kind: 'podcast',
+                    id: p.id,
+                    isCustom: Boolean(p.isCustom),
+                    name: p.name,
+                    subtitle: p.author || '',
+                    url: p.url,
+                    category: p.category || 'Knowledge',
+                    lang: p.lang || 'EN',
+                    urlReadOnly: false,
+                    showMeta: true
                 });
-                actions.appendChild(rm);
-            }
+            }));
+            actions.appendChild(createRemoveButton('Remove podcast', function () {
+                removePodcastShow(p);
+            }));
 
             li.appendChild(num);
             li.appendChild(info);
@@ -1991,13 +2336,29 @@
                 sub.appendChild(subTxt);
             }
             sub.appendChild(createTag(item.type.toUpperCase(), item.type === 'radio' ? 'tag-music' : 'tag-knowledge'));
-            if (item.lang) sub.appendChild(createTag(item.lang, ''));
+            if (item.lang) sub.appendChild(createLangTag(item.lang));
             info.appendChild(title);
             info.appendChild(sub);
 
             var actions = document.createElement('div');
             actions.className = 'track-actions';
             actions.appendChild(createFavButton(item));
+            actions.appendChild(createEditButton(function () {
+                openEditModal({
+                    kind: 'love',
+                    favKey: item.favKey,
+                    name: item.title,
+                    subtitle: item.subtitle || '',
+                    url: item.url || '',
+                    category: item.category || 'Music',
+                    lang: item.lang || 'EN',
+                    urlReadOnly: item.type === 'local',
+                    showMeta: item.type === 'radio' || item.type === 'podcast'
+                });
+            }));
+            actions.appendChild(createRemoveButton('Remove from Love', function () {
+                toggleFavorite(item);
+            }));
 
             li.appendChild(num);
             li.appendChild(info);
@@ -2017,7 +2378,7 @@
                 renderTrackItems(state.localTracks, 'local', true);
             } else {
                 el.playlistHeading.textContent = 'GitHub MP3';
-                renderTrackItems(state.mp3Tracks, 'mp3', false);
+                renderTrackItems(getVisibleMp3Tracks(), 'mp3', false);
             }
         } else if (state.activeTab === 'radio') {
             renderRadioList();
@@ -2042,6 +2403,32 @@
         el.btnOpenSkins.addEventListener('click', openSkinModal);
         el.btnCloseSkins.addEventListener('click', closeSkinModal);
         el.skinModalBackdrop.addEventListener('click', closeSkinModal);
+
+        // Edit modal
+        el.btnCloseEdit.addEventListener('click', closeEditModal);
+        el.btnCancelEdit.addEventListener('click', closeEditModal);
+        el.editModalBackdrop.addEventListener('click', closeEditModal);
+        el.formEditItem.addEventListener('submit', saveEditModal);
+        el.btnCopyEditUrl.addEventListener('click', function () {
+            var val = el.editUrlInput.value;
+            if (!val) return;
+            var markCopied = function () {
+                el.btnCopyEditUrl.textContent = 'Copied';
+                setTimeout(function () { el.btnCopyEditUrl.textContent = 'Copy'; }, 1200);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(val).then(markCopied).catch(function () {
+                    el.editUrlInput.select();
+                    try { document.execCommand('copy'); markCopied(); } catch (err) { /* ignore */ }
+                });
+            } else {
+                el.editUrlInput.select();
+                try { document.execCommand('copy'); markCopied(); } catch (err) { /* ignore */ }
+            }
+        });
+
+        // Restore defaults
+        el.btnRestoreDefaults.addEventListener('click', restoreDefaults);
 
         // Launcher buttons on main player
         el.launchMp3.addEventListener('click', function () { toggleDrawerFromLauncher('mp3'); });
@@ -2245,7 +2632,8 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                if (!el.skinModal.classList.contains('hidden')) closeSkinModal();
+                if (!el.editModal.classList.contains('hidden')) closeEditModal();
+                else if (!el.skinModal.classList.contains('hidden')) closeSkinModal();
                 else if (state.drawerOpen) closeDrawer();
                 return;
             }

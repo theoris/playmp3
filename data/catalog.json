@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T04:55:00Z",
+  "updatedAt": "2026-12-29T13:35:00Z",
   "radios": [
     {
       "id": "rp-main",
@@ -467,6 +467,276 @@
       "category": "Music",
       "lang": "AR",
       "url": "https://listen-halafm.sharp-stream.com/halafmlow.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "kr-cbs-music",
+      "name": "CBS 음악 FM",
+      "genre": "Korean Pop / Classic",
+      "category": "Music",
+      "lang": "KR",
+      "url": "https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "kr-yojosuknam",
+      "name": "yojosuknam Radio",
+      "genre": "Korean Lo-Fi / Jazz / Pop",
+      "category": "Music",
+      "lang": "KR",
+      "url": "https://stream.yojosuknam.com/live.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "kr-hotmix-kpop",
+      "name": "Hotmix K-Pop",
+      "genre": "K-Pop Hits",
+      "category": "Music",
+      "lang": "KR",
+      "url": "https://streaming.hotmixradio.com/hotmix-k-pop-en-mp3?provider=radiobrowser",
+      "streamType": "audio"
+    },
+    {
+      "id": "kr-reyfm-kpop",
+      "name": "REYFM - #kpop",
+      "genre": "K-Pop 320k",
+      "category": "Music",
+      "lang": "KR",
+      "url": "https://listen.reyfm.de/kpop_320kbps.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "kr-0n-kpop",
+      "name": "0 N - K-Pop Radio",
+      "genre": "K-Pop / Asian Pop",
+      "category": "Music",
+      "lang": "KR",
+      "url": "https://0n-kpop.radionetz.de/0n-kpop.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "la-lnr-103",
+      "name": "Lao National Radio 103.7",
+      "genre": "Lao Music & Variety",
+      "category": "Music",
+      "lang": "LA",
+      "url": "https://radio.lnr.org.la/fm103",
+      "streamType": "audio"
+    },
+    {
+      "id": "la-lnr-94",
+      "name": "Lao National Radio 94.3",
+      "genre": "Lao Music & Culture",
+      "category": "Music",
+      "lang": "LA",
+      "url": "https://radio.lnr.org.la/fm94",
+      "streamType": "audio"
+    },
+    {
+      "id": "la-vientiane",
+      "name": "ວິທະຍຸວຽງຈັນ (Vientiane Radio)",
+      "genre": "Lao Pop / Vientiane",
+      "category": "Music",
+      "lang": "LA",
+      "url": "https://stream2.svrdedicado.org/8266/stream",
+      "streamType": "audio"
+    },
+    {
+      "id": "mm-cherry-fm",
+      "name": "Cherry FM",
+      "genre": "Myanmar Pop / Hits",
+      "category": "Music",
+      "lang": "MM",
+      "url": "https://cherry.akiyaresearch.com:444/stream/89/",
+      "streamType": "audio"
+    },
+    {
+      "id": "mm-mandalay-fm",
+      "name": "Mandalay FM",
+      "genre": "Myanmar Music / Mandalay",
+      "category": "Music",
+      "lang": "MM",
+      "url": "https://edge.mixlr.com/channel/nmtev",
+      "streamType": "audio"
+    },
+    {
+      "id": "mm-dwg-burmese",
+      "name": "DWG Radio Burmese",
+      "genre": "Myanmar Music & Culture",
+      "category": "Music",
+      "lang": "MM",
+      "url": "https://server32349.streamplus.de/?type=http&nocache=227",
+      "streamType": "audio"
+    },
+    {
+      "id": "mm-saroak",
+      "name": "SarOak Radio",
+      "genre": "Burmese Culture / Music",
+      "category": "Music",
+      "lang": "MM",
+      "url": "https://radio.saroak.app/stream",
+      "streamType": "audio"
+    },
+    {
+      "id": "vn-cham-radio",
+      "name": "CHẠM RADIO",
+      "genre": "V-Pop / Chill",
+      "category": "Music",
+      "lang": "VN",
+      "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/j20SDlO5EQk/zhls/playback-realtime/audio/59a2ee0ed24b3b15625a/audio.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "vn-zing-bolero",
+      "name": "ZING BOLERO",
+      "genre": "Vietnamese Bolero / Pop",
+      "category": "Music",
+      "lang": "VN",
+      "url": "https://vnno-ne-3-tf-multi-playlist-zmp3.zmdcdn.me/BJ7DyJjfG_E/zhls/playback-realtime/audio/5bace800d4453d1b6454/audio.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "vn-hanoi-cr",
+      "name": "Hà Nội Community Radio",
+      "genre": "Indie / DJ Mixes / Live",
+      "category": "Music",
+      "lang": "VN",
+      "url": "https://ha-noi-community-radio.radiocult.fm/stream",
+      "streamType": "audio"
+    },
+    {
+      "id": "vn-vov5",
+      "name": "VOV5 Vietnam",
+      "genre": "Vietnamese Culture / Music",
+      "category": "Music",
+      "lang": "VN",
+      "url": "https://audio-lss.vov.vn/live/vov5.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "tr-power-pop",
+      "name": "Power POP",
+      "genre": "Turkish Pop / Rock",
+      "category": "Music",
+      "lang": "TR",
+      "url": "https://listen.powerapp.com.tr/powerpop/128/chunks.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "tr-trt-turku",
+      "name": "TRT Türkü",
+      "genre": "Turkish Folk / Türkü",
+      "category": "Music",
+      "lang": "TR",
+      "url": "https://rd-trtturku.medya.trt.com.tr/master_128.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "tr-joy-turk",
+      "name": "Joy Türk",
+      "genre": "Turkish Acoustic / Slow Pop",
+      "category": "Music",
+      "lang": "TR",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_SC?/",
+      "streamType": "audio"
+    },
+    {
+      "id": "tr-kral-pop",
+      "name": "Kral Pop",
+      "genre": "Turkish Pop Hits",
+      "category": "Music",
+      "lang": "TR",
+      "url": "https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "tr-best-fm",
+      "name": "Best FM Turkey",
+      "genre": "Turkish Pop / Hits",
+      "category": "Music",
+      "lang": "TR",
+      "url": "https://ssldyg.radyotvonline.com/best/bestfm.stream/playlist.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "mn-elgen-nutag",
+      "name": "Elgen Nutag",
+      "genre": "Mongolian Folk / Culture",
+      "category": "Music",
+      "lang": "MN",
+      "url": "https://a6.asurahosting.com:7210/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "mn-mnb-radio1",
+      "name": "Mongolyn Radio (MNB 1)",
+      "genre": "Mongolian Public Radio",
+      "category": "Music",
+      "lang": "MN",
+      "url": "https://live.mnb.mn/hls/radio1.stream.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "mn-khukh-tenger",
+      "name": "Khukh Tenger (MNB 2)",
+      "genre": "Mongolian Culture / Music",
+      "category": "Music",
+      "lang": "MN",
+      "url": "https://live.mnb.mn/hls/radio2.stream.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "mn-chifeng",
+      "name": "赤峰蒙语广播 (Mongolian FM)",
+      "genre": "Inner Mongolian Music",
+      "category": "Music",
+      "lang": "MN",
+      "url": "https://lhttp-hw.qtfm.cn/live/1897/64k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "in-hindi-gold",
+      "name": "Hindi Gold Radio",
+      "genre": "Classic Hindi / Bollywood",
+      "category": "Music",
+      "lang": "IN",
+      "url": "https://azuracast.vibesounds.in:8010/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "in-bombay-beats",
+      "name": "Bombay Beats (1.FM)",
+      "genre": "Bollywood / Indian Beats",
+      "category": "Music",
+      "lang": "IN",
+      "url": "https://strmreg.1.fm/bombaybeats_mobile_mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "in-bollywood-2010s",
+      "name": "Bollywood 2010's",
+      "genre": "Bollywood / Hindi Hits",
+      "category": "Music",
+      "lang": "IN",
+      "url": "https://drive.uber.radio/uber/bollywood2010s/icecast.audio",
+      "streamType": "audio"
+    },
+    {
+      "id": "in-bollywood-90s",
+      "name": "Nostalgic Bollywood 90s",
+      "genre": "90s Bollywood Classics",
+      "category": "Music",
+      "lang": "IN",
+      "url": "https://www.desizoneradio.com/relay3",
+      "streamType": "audio"
+    },
+    {
+      "id": "in-chillwave",
+      "name": "Chillwave Radio India",
+      "genre": "Chillout / Indian Indie",
+      "category": "Music",
+      "lang": "IN",
+      "url": "https://radio.rklab.co.in/stream.mp3",
       "streamType": "audio"
     }
   ],

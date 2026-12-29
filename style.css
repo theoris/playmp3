@@ -1138,6 +1138,12 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
+.drawer-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .drawer-title {
     margin: 0;
     font-size: 0.98rem;
@@ -1322,6 +1328,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 7px;
+    overflow: visible;
 }
 
 .pill-group {
@@ -1329,6 +1336,7 @@ body {
     align-items: center;
     gap: 5px;
     flex-wrap: wrap;
+    overflow: visible;
 }
 
 .pill {
@@ -1556,6 +1564,104 @@ body {
 .track-remove:hover {
     background: var(--danger-bg);
     color: var(--danger);
+}
+
+.track-edit {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.track-edit:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.tag-lang {
+    cursor: help;
+}
+
+/* Hover Tooltips for Language Codes */
+[data-tooltip] {
+    position: relative;
+}
+
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    transform: translateX(-50%) translateY(3px);
+    background: var(--surface-solid);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 1500;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Edit Item Modal */
+.edit-modal-card {
+    width: min(480px, 100%);
+}
+
+.edit-form {
+    padding: 16px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.field-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: -4px;
+}
+
+#edit-meta-row .field-label {
+    margin-bottom: 5px;
+}
+
+.url-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.url-input-row .form-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.edit-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
 }
 
 .empty-state {
