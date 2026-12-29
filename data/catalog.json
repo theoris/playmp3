@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T01:10:00Z",
+  "updatedAt": "2026-12-29T04:55:00Z",
   "radios": [
     {
       "id": "rp-main",
@@ -206,6 +206,267 @@
       "category": "Knowledge",
       "lang": "TH",
       "url": "https://radio10.plathong.net/7238/;stream.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "jp-citypop",
+      "name": "Japan City Pop (日本のシティポップ)",
+      "genre": "City Pop / Japanese",
+      "category": "Music",
+      "lang": "JP",
+      "url": "https://play.streamafrica.net/japancitypop",
+      "streamType": "audio"
+    },
+    {
+      "id": "jp-listen-moe",
+      "name": "Listen.Moe J-Pop",
+      "genre": "J-Pop / Anime",
+      "category": "Music",
+      "lang": "JP",
+      "url": "https://listen.moe/stream",
+      "streamType": "audio"
+    },
+    {
+      "id": "jp-jazz-sakura",
+      "name": "Jazz Sakura",
+      "genre": "Japanese Jazz / Chill",
+      "category": "Music",
+      "lang": "JP",
+      "url": "https://kathy.torontocast.com:3330/;",
+      "streamType": "audio"
+    },
+    {
+      "id": "jp-nfrs",
+      "name": "SOUND UP STATION NFRS",
+      "genre": "J-Pop / Indie",
+      "category": "Music",
+      "lang": "JP",
+      "url": "https://stream2.rcast.net/70945",
+      "streamType": "audio"
+    },
+    {
+      "id": "jp-retroko",
+      "name": "Retro-Ko Radio",
+      "genre": "Electronic / Retro JP",
+      "category": "Music",
+      "lang": "JP",
+      "url": "https://radio.retroko.com/listen/retroko/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "zh-iradio",
+      "name": "中廣音樂網 (iRadio)",
+      "genre": "Mandopop / Music",
+      "category": "Music",
+      "lang": "ZH",
+      "url": "https://n03.rcs.revma.com/ndk05tyy2tzuv",
+      "streamType": "audio"
+    },
+    {
+      "id": "zh-ilike",
+      "name": "中廣流行網 (iLike Radio)",
+      "genre": "C-Pop / Hits",
+      "category": "Music",
+      "lang": "ZH",
+      "url": "https://n03.rcs.revma.com/aw9uqyxy2tzuv",
+      "streamType": "audio"
+    },
+    {
+      "id": "zh-fm895",
+      "name": "飛揚調頻 FM 89.5",
+      "genre": "Chinese Oldies / Pop",
+      "category": "Music",
+      "lang": "ZH",
+      "url": "https://n13.rcs.revma.com/e0tdah74hv8uv",
+      "streamType": "audio"
+    },
+    {
+      "id": "zh-taipei-fm",
+      "name": "台北廣播電台 (Taipei Radio FM)",
+      "genre": "Taiwan Pop / Music",
+      "category": "Music",
+      "lang": "ZH",
+      "url": "https://stream.ginnet.cloud/live0130lo-yfyo/_definst_/fm/playlist.m3u8",
+      "streamType": "hls"
+    },
+    {
+      "id": "es-80exitos",
+      "name": "80 Exitos",
+      "genre": "Latin / 80s-90s Pop",
+      "category": "Music",
+      "lang": "ES",
+      "url": "https://80sexitos.stream.laut.fm/80sexitos",
+      "streamType": "audio"
+    },
+    {
+      "id": "es-besame",
+      "name": "Bésame 94.9 FM",
+      "genre": "Romantic / Latin Pop",
+      "category": "Music",
+      "lang": "ES",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/BESAME_MEDELLINAAC.aac",
+      "streamType": "audio"
+    },
+    {
+      "id": "es-panamericana",
+      "name": "Panamericana Retro Rock",
+      "genre": "Rock en Español",
+      "category": "Music",
+      "lang": "ES",
+      "url": "https://mdstrm.com/audio/6598b728d982060896866b8a/icecast.audio",
+      "streamType": "audio"
+    },
+    {
+      "id": "es-radioacktiva",
+      "name": "Radioacktiva 97.9 FM",
+      "genre": "Latin Rock / Classic",
+      "category": "Music",
+      "lang": "ES",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ACTIVAAAC.aac",
+      "streamType": "audio"
+    },
+    {
+      "id": "es-fonografo",
+      "name": "El Fonógrafo 24h",
+      "genre": "Classic Spanish Music",
+      "category": "Music",
+      "lang": "ES",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/XEJP_AM_SC",
+      "streamType": "audio"
+    },
+    {
+      "id": "fr-fip",
+      "name": "FIP (Radio France)",
+      "genre": "Eclectic / French Music",
+      "category": "Music",
+      "lang": "FR",
+      "url": "https://stream.radiofrance.fr/fip/fip_hifi.m3u8?id=radiofrance",
+      "streamType": "hls"
+    },
+    {
+      "id": "fr-nrj-hits",
+      "name": "NRJ Hits",
+      "genre": "French Pop / Hits",
+      "category": "Music",
+      "lang": "FR",
+      "url": "https://streaming.nrjaudio.fm/ou7xugf3s5gi?origine=playernrj&aw_0_req.userConsentV2=&aw_0_1st.station=NRJ-Hits",
+      "streamType": "audio"
+    },
+    {
+      "id": "fr-nostalgie",
+      "name": "Radio Nostalgie France",
+      "genre": "French Chanson / Classics",
+      "category": "Music",
+      "lang": "FR",
+      "url": "https://streaming.nrjaudio.fm/oug7girb92oc?origine=tingfm",
+      "streamType": "audio"
+    },
+    {
+      "id": "fr-nostalgie-hq",
+      "name": "Nostalgie HQ",
+      "genre": "Classic French Pop",
+      "category": "Music",
+      "lang": "FR",
+      "url": "https://streaming.nrjaudio.fm/oua8a3w2dqao?origine=playernostalgie&aw_0_req.userConsentV2=&aw_0_1st.station=",
+      "streamType": "audio"
+    },
+    {
+      "id": "fr-eurodance90",
+      "name": "EuroDance 90 Radio",
+      "genre": "French / Eurodance 90s",
+      "category": "Music",
+      "lang": "FR",
+      "url": "https://stream-eurodance90.fr/radio/8000/128.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "ru-russkoe",
+      "name": "Русское Радио",
+      "genre": "Russian Pop / Hits",
+      "category": "Music",
+      "lang": "RU",
+      "url": "https://rusradio.hostingradio.ru/rusradio96.aacp",
+      "streamType": "audio"
+    },
+    {
+      "id": "ru-rock",
+      "name": "Русский Рок",
+      "genre": "Russian Rock",
+      "category": "Music",
+      "lang": "RU",
+      "url": "https://rr-russkijrok.hostingradio.ru/russkijrok96.aacp",
+      "streamType": "audio"
+    },
+    {
+      "id": "ru-dfm90",
+      "name": "DFM Дискач 90-х",
+      "genre": "Russian 90s Dance",
+      "category": "Music",
+      "lang": "RU",
+      "url": "https://dfm-disc90.hostingradio.ru/disc9096.aacp",
+      "streamType": "audio"
+    },
+    {
+      "id": "ru-mixadance",
+      "name": "Mixadance FM",
+      "genre": "Electronic / House",
+      "category": "Music",
+      "lang": "RU",
+      "url": "https://stream.mixadance.fm/mixadance",
+      "streamType": "audio"
+    },
+    {
+      "id": "ru-jazz",
+      "name": "Instrumental Jazz RU",
+      "genre": "Instrumental / Jazz",
+      "category": "Music",
+      "lang": "RU",
+      "url": "https://jfm1.hostingradio.ru:14536/ijstream.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "ar-medina-tarab",
+      "name": "Medina FM Tarab",
+      "genre": "Classic Arabic Tarab",
+      "category": "Music",
+      "lang": "AR",
+      "url": "https://medinatarab.ice.infomaniak.ch/medinatarab-128.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "ar-wa3-arabica",
+      "name": "Wa3 Radio وع - Arabica",
+      "genre": "Arabic Pop / Hits",
+      "category": "Music",
+      "lang": "AR",
+      "url": "https://stream.wa3.live/arabica.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "ar-aswat",
+      "name": "Aswat FM",
+      "genre": "Arabic Pop / Moroccan",
+      "category": "Music",
+      "lang": "AR",
+      "url": "https://broadcast.ice.infomaniak.ch/aswat-high.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "ar-hits882",
+      "name": "Radio Hits 88.2 Cairo",
+      "genre": "Egyptian / Arabic Hits",
+      "category": "Music",
+      "lang": "AR",
+      "url": "https://radiohits882.radioca.st/;",
+      "streamType": "audio"
+    },
+    {
+      "id": "ar-hala",
+      "name": "Hala FM",
+      "genre": "Arabic Songs / Pop",
+      "category": "Music",
+      "lang": "AR",
+      "url": "https://listen-halafm.sharp-stream.com/halafmlow.mp3",
       "streamType": "audio"
     }
   ],

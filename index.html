@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-skin="midnight">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css?v=20261229012159">
+    <link rel="stylesheet" href="style.css?v=20261229050301">
 </head>
 <body>
     <div class="app">
@@ -19,6 +19,17 @@
                 </div>
                 <h1 class="brand-title">Audio Web Player</h1>
             </div>
+
+            <button id="btn-open-skins" class="btn skin-trigger" type="button" aria-haspopup="dialog" aria-controls="skin-modal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"></circle>
+                    <circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"></circle>
+                    <circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"></circle>
+                    <circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"></circle>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                </svg>
+                <span id="current-skin-label">Midnight Studio</span>
+            </button>
         </header>
 
         <div id="alert-banner" class="banner hidden" role="alert">
@@ -26,7 +37,7 @@
             <button id="alert-close" class="banner-close" type="button" aria-label="Dismiss">&times;</button>
         </div>
 
-        <main class="layout">
+        <main class="hero-stage">
             <section id="player-card" class="panel player-card" aria-label="Player">
                 <div class="artwork-wrap">
                     <div class="disc" aria-hidden="true">
@@ -43,7 +54,10 @@
 
                 <div class="now-playing">
                     <span id="track-source-pill" class="track-source-pill">MP3</span>
-                    <h2 id="track-title" class="track-title">No track selected</h2>
+                    <div class="title-row">
+                        <h2 id="track-title" class="track-title">No track selected</h2>
+                        <button id="btn-fav-current" class="fav-btn fav-btn-lg" type="button" title="Toggle Favorite" aria-label="Favorite current track" aria-pressed="false">&#9825;</button>
+                    </div>
                     <p id="track-artist" class="track-artist">&nbsp;</p>
                 </div>
 
@@ -125,139 +139,206 @@
                     <span id="chip-loop" class="status-chip">Loop: Off</span>
                     <span id="chip-shuffle" class="status-chip">Shuffle: Off</span>
                 </div>
-            </section>
 
-            <section class="panel playlist-card" aria-label="Library">
-                <nav class="source-tabs" role="tablist" aria-label="Media source">
-                    <button id="tab-mp3" class="source-tab active" type="button" role="tab" aria-selected="true">
-                        <span>MP3</span>
-                        <span id="count-mp3" class="badge">0</span>
+                <nav class="launcher-bar" aria-label="Open library">
+                    <button id="launch-mp3" class="launch-btn" type="button" data-drawer-tab="mp3">
+                        <span class="launch-label">MP3</span>
+                        <span id="launch-count-mp3" class="badge">0</span>
                     </button>
-                    <button id="tab-local" class="source-tab" type="button" role="tab" aria-selected="false">
-                        <span>Local</span>
-                        <span id="count-local" class="badge">0</span>
+                    <button id="launch-radio" class="launch-btn" type="button" data-drawer-tab="radio">
+                        <span class="launch-label">Radio</span>
+                        <span id="launch-count-radio" class="badge">0</span>
                     </button>
-                    <button id="tab-radio" class="source-tab" type="button" role="tab" aria-selected="false">
-                        <span>Radio</span>
-                        <span id="count-radio" class="badge">0</span>
+                    <button id="launch-podcast" class="launch-btn" type="button" data-drawer-tab="podcast">
+                        <span class="launch-label">Podcast</span>
+                        <span id="launch-count-podcast" class="badge">0</span>
                     </button>
-                    <button id="tab-podcast" class="source-tab" type="button" role="tab" aria-selected="false">
-                        <span>Podcast</span>
-                        <span id="count-podcast" class="badge">0</span>
+                    <button id="launch-love" class="launch-btn launch-love" type="button" data-drawer-tab="love">
+                        <span class="launch-label">&#9829; Love</span>
+                        <span id="launch-count-love" class="badge">0</span>
                     </button>
                 </nav>
-                <div class="playlist-header">
-                    <div class="playlist-header-top">
-                        <div class="playlist-title-group">
-                            <button id="btn-back-shows" class="btn btn-sm hidden" type="button">&larr; Shows</button>
-                            <h2 id="playlist-heading" class="playlist-title">MP3</h2>
-                            <span id="playlist-count" class="badge">0</span>
-                        </div>
-
-                        <div class="header-actions">
-                            <div id="actions-local" class="action-group hidden">
-                                <button id="btn-add-files" class="btn btn-primary" type="button">+ Files</button>
-                                <button id="btn-add-folder" class="btn" type="button">+ Folder</button>
-                                <button id="btn-clear-local" class="btn btn-danger hidden" type="button">Clear</button>
-                            </div>
-
-                            <div id="actions-radio" class="action-group hidden">
-                                <button id="btn-toggle-radio-form" class="btn btn-primary" type="button">+ Add Radio</button>
-                            </div>
-
-                            <div id="actions-podcast" class="action-group hidden">
-                                <button id="btn-refresh-episodes" class="btn hidden" type="button">Refresh</button>
-                                <button id="btn-toggle-podcast-form" class="btn btn-primary" type="button">+ Add Podcast</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Inline Add Radio Form -->
-                    <form id="form-add-radio" class="add-form hidden" autocomplete="off">
-                        <div class="form-grid">
-                            <input id="radio-name-input" class="form-input" type="text" placeholder="Station name">
-                            <input id="radio-url-input" class="form-input form-span-2" type="url" placeholder="https://... stream or .m3u8 URL" required>
-                            <select id="radio-cat-input" class="form-select" aria-label="Category">
-                                <option value="Music">Music</option>
-                                <option value="Knowledge">Knowledge</option>
-                                <option value="Custom">Custom</option>
-                            </select>
-                            <select id="radio-lang-input" class="form-select" aria-label="Language">
-                                <option value="EN">EN</option>
-                                <option value="TH">TH</option>
-                                <option value="Other">Other</option>
-                            </select>
-                            <div class="form-actions">
-                                <button class="btn btn-primary" type="submit">Add &amp; Play</button>
-                                <button id="btn-cancel-radio" class="btn" type="button">Cancel</button>
-                            </div>
-                        </div>
-                    </form>
-
-                    <!-- Inline Add Podcast Form -->
-                    <form id="form-add-podcast" class="add-form hidden" autocomplete="off">
-                        <div class="form-grid">
-                            <input id="podcast-name-input" class="form-input" type="text" placeholder="Name (optional)">
-                            <input id="podcast-url-input" class="form-input form-span-2" type="url" placeholder="https://... RSS feed or audio URL" required>
-                            <select id="podcast-cat-input" class="form-select" aria-label="Category">
-                                <option value="Knowledge">Knowledge</option>
-                                <option value="Music">Music</option>
-                                <option value="Custom">Custom</option>
-                            </select>
-                            <select id="podcast-lang-input" class="form-select" aria-label="Language">
-                                <option value="EN">EN</option>
-                                <option value="TH">TH</option>
-                                <option value="Other">Other</option>
-                            </select>
-                            <div class="form-actions">
-                                <button class="btn btn-primary" type="submit">Add &amp; Open</button>
-                                <button id="btn-cancel-podcast" class="btn" type="button">Cancel</button>
-                            </div>
-                        </div>
-                    </form>
-
-                    <!-- Filter Bar (Radio & Podcast Shows) -->
-                    <div id="filter-bar" class="filter-bar hidden">
-                        <div id="filter-categories" class="pill-group" role="group" aria-label="Category filter">
-                            <button type="button" class="pill active" data-cat="All">All</button>
-                            <button type="button" class="pill" data-cat="Music">Music</button>
-                            <button type="button" class="pill" data-cat="Knowledge">Knowledge</button>
-                            <button type="button" class="pill" data-cat="Custom">Custom</button>
-                        </div>
-                        <div id="filter-langs" class="pill-group" role="group" aria-label="Language filter">
-                            <button type="button" class="pill active" data-lang="All">All</button>
-                            <button type="button" class="pill" data-lang="EN">EN</button>
-                            <button type="button" class="pill" data-lang="TH">TH</button>
-                        </div>
-                    </div>
-
-                    <div class="search-wrap">
-                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                        <input id="search-input" class="search-input" type="search" placeholder="Search..." aria-label="Search">
-                    </div>
-                </div>
-
-                <div id="playlist-meta" class="playlist-meta hidden">
-                    <span id="playlist-subinfo"></span>
-                    <span id="playlist-filtered-info"></span>
-                </div>
-
-                <ul id="track-list" class="track-list" aria-label="Items"></ul>
-
-                <div id="empty-state" class="empty-state hidden">
-                    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 18V5l12-2v13"></path>
-                        <circle cx="6" cy="18" r="3"></circle>
-                        <circle cx="18" cy="16" r="3"></circle>
-                    </svg>
-                    <h3 id="empty-title">No items</h3>
-                    <p id="empty-desc"></p>
-                </div>
             </section>
         </main>
+    </div>
+
+    <!-- Collapsible Library Sidebar Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="library-drawer" class="library-drawer" aria-label="Library sidebar" aria-hidden="true">
+        <div class="drawer-topbar">
+            <h2 class="drawer-title">Library</h2>
+            <button id="btn-close-drawer" class="icon-btn drawer-close-btn" type="button" aria-label="Close library">&times;</button>
+        </div>
+
+        <nav class="source-tabs" role="tablist" aria-label="Library section">
+            <button id="tab-mp3" class="source-tab active" type="button" role="tab" aria-selected="true">
+                <span>MP3</span>
+                <span id="count-mp3" class="badge">0</span>
+            </button>
+            <button id="tab-radio" class="source-tab" type="button" role="tab" aria-selected="false">
+                <span>Radio</span>
+                <span id="count-radio" class="badge">0</span>
+            </button>
+            <button id="tab-podcast" class="source-tab" type="button" role="tab" aria-selected="false">
+                <span>Podcast</span>
+                <span id="count-podcast" class="badge">0</span>
+            </button>
+            <button id="tab-love" class="source-tab tab-love" type="button" role="tab" aria-selected="false">
+                <span>&#9829; Love</span>
+                <span id="count-love" class="badge">0</span>
+            </button>
+        </nav>
+
+        <div class="playlist-header">
+            <div id="mp3-subtabs" class="subtab-bar" role="tablist" aria-label="MP3 source">
+                <button id="subtab-github" class="subtab active" type="button" role="tab" aria-selected="true">
+                    <span>GitHub</span>
+                    <span id="count-github" class="badge">0</span>
+                </button>
+                <button id="subtab-local" class="subtab" type="button" role="tab" aria-selected="false">
+                    <span>Local</span>
+                    <span id="count-local" class="badge">0</span>
+                </button>
+            </div>
+
+            <div class="playlist-header-top">
+                <div class="playlist-title-group">
+                    <button id="btn-back-shows" class="btn btn-sm hidden" type="button">&larr; Shows</button>
+                    <h3 id="playlist-heading" class="playlist-title">MP3</h3>
+                    <span id="playlist-count" class="badge">0</span>
+                </div>
+
+                <div class="header-actions">
+                    <div id="actions-local" class="action-group hidden">
+                        <button id="btn-add-files" class="btn btn-primary btn-sm" type="button">+ Files</button>
+                        <button id="btn-add-folder" class="btn btn-sm" type="button">+ Folder</button>
+                        <button id="btn-clear-local" class="btn btn-danger btn-sm hidden" type="button">Clear</button>
+                    </div>
+
+                    <div id="actions-radio" class="action-group hidden">
+                        <button id="btn-toggle-radio-form" class="btn btn-primary btn-sm" type="button">+ Add Radio</button>
+                    </div>
+
+                    <div id="actions-podcast" class="action-group hidden">
+                        <button id="btn-refresh-episodes" class="btn btn-sm hidden" type="button">Refresh</button>
+                        <button id="btn-toggle-podcast-form" class="btn btn-primary btn-sm" type="button">+ Add Podcast</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="form-add-radio" class="add-form hidden" autocomplete="off">
+                <div class="form-grid">
+                    <input id="radio-name-input" class="form-input form-span-2" type="text" placeholder="Station name">
+                    <input id="radio-url-input" class="form-input form-span-2" type="url" placeholder="https://... stream or .m3u8 URL" required>
+                    <select id="radio-cat-input" class="form-select" aria-label="Category">
+                        <option value="Music">Music</option>
+                        <option value="Knowledge">Knowledge</option>
+                        <option value="Custom">Custom</option>
+                    </select>
+                    <select id="radio-lang-input" class="form-select" aria-label="Language">
+                        <option value="EN">EN</option>
+                        <option value="TH">TH</option>
+                        <option value="JP">JP</option>
+                        <option value="ZH">ZH</option>
+                        <option value="ES">ES</option>
+                        <option value="FR">FR</option>
+                        <option value="RU">RU</option>
+                        <option value="AR">AR</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <div class="form-actions form-span-2">
+                        <button class="btn btn-primary btn-sm" type="submit">Add &amp; Play</button>
+                        <button id="btn-cancel-radio" class="btn btn-sm" type="button">Cancel</button>
+                    </div>
+                </div>
+            </form>
+
+            <form id="form-add-podcast" class="add-form hidden" autocomplete="off">
+                <div class="form-grid">
+                    <input id="podcast-name-input" class="form-input form-span-2" type="text" placeholder="Name (optional)">
+                    <input id="podcast-url-input" class="form-input form-span-2" type="url" placeholder="https://... RSS feed or audio URL" required>
+                    <select id="podcast-cat-input" class="form-select" aria-label="Category">
+                        <option value="Knowledge">Knowledge</option>
+                        <option value="Music">Music</option>
+                        <option value="Custom">Custom</option>
+                    </select>
+                    <select id="podcast-lang-input" class="form-select" aria-label="Language">
+                        <option value="EN">EN</option>
+                        <option value="TH">TH</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <div class="form-actions form-span-2">
+                        <button class="btn btn-primary btn-sm" type="submit">Add &amp; Open</button>
+                        <button id="btn-cancel-podcast" class="btn btn-sm" type="button">Cancel</button>
+                    </div>
+                </div>
+            </form>
+
+            <div id="filter-bar" class="filter-bar hidden">
+                <div id="filter-categories" class="pill-group" role="group" aria-label="Category filter">
+                    <button type="button" class="pill active" data-cat="All">All</button>
+                    <button type="button" class="pill" data-cat="Music">Music</button>
+                    <button type="button" class="pill" data-cat="Knowledge">Knowledge</button>
+                    <button type="button" class="pill" data-cat="Custom">Custom</button>
+                </div>
+                <div id="filter-langs" class="pill-group" role="group" aria-label="Language filter">
+                    <button type="button" class="pill active" data-lang="All">All</button>
+                    <button type="button" class="pill" data-lang="EN">EN</button>
+                    <button type="button" class="pill" data-lang="TH">TH</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="JP">JP</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="ZH">ZH</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="ES">ES</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="FR">FR</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="RU">RU</button>
+                    <button type="button" class="pill lang-radio-only" data-lang="AR">AR</button>
+                </div>
+            </div>
+
+            <div id="love-filter-bar" class="pill-group hidden" role="group" aria-label="Favorites filter">
+                <button type="button" class="pill active" data-love-type="All">All</button>
+                <button type="button" class="pill" data-love-type="mp3">MP3</button>
+                <button type="button" class="pill" data-love-type="radio">Radio</button>
+                <button type="button" class="pill" data-love-type="podcast">Podcast</button>
+                <button type="button" class="pill" data-love-type="local">Local</button>
+            </div>
+
+            <div class="search-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="search-input" class="search-input" type="search" placeholder="Search..." aria-label="Search">
+            </div>
+        </div>
+
+        <div id="playlist-meta" class="playlist-meta hidden">
+            <span id="playlist-subinfo"></span>
+            <span id="playlist-filtered-info"></span>
+        </div>
+
+        <ul id="track-list" class="track-list" aria-label="Items"></ul>
+
+        <div id="empty-state" class="empty-state hidden">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+            <h3 id="empty-title">No items</h3>
+            <p id="empty-desc"></p>
+        </div>
+    </aside>
+
+    <!-- Skin / Template Picker Modal -->
+    <div id="skin-modal" class="skin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="skin-modal-title">
+        <div id="skin-modal-backdrop" class="skin-modal-backdrop"></div>
+        <div class="skin-modal-card panel">
+            <div class="skin-modal-header">
+                <h2 id="skin-modal-title" class="skin-modal-title">Skins &amp; Templates</h2>
+                <button id="btn-close-skins" class="icon-btn drawer-close-btn" type="button" aria-label="Close skins">&times;</button>
+            </div>
+            <div id="skin-grid" class="skin-grid"></div>
+        </div>
     </div>
 
     <input id="input-files" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" class="hidden">
@@ -276,8 +357,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js?v=20261229012159"></script>
-    <script src="mp3/playlist.js?v=20261229012159"></script>
-    <script src="app.js?v=20261229012159"></script>
+    <script src="data/catalog.js?v=20261229050301"></script>
+    <script src="mp3/playlist.js?v=20261229050301"></script>
+    <script src="app.js?v=20261229050301"></script>
 </body>
 </html>
