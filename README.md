@@ -1,75 +1,43 @@
-# MP3 Web Player (GitHub Pages)
+# Audio Web Player
 
-เว็บเครื่องเล่นเพลง MP3 แบบ Static HTML5 พร้อมสคริปต์สแกนไฟล์ในโฟลเดอร์ `mp3/` และอัปโหลดขึ้น **GitHub Pages** ด้วยคลิกเดียว (`publish.bat`)
+Static HTML5 web player for GitHub Pages supporting MP3 playlists, local audio files, live Radio streams (including HLS `.m3u8`), and Podcast RSS feeds.
 
-## โครงสร้างไฟล์
+## Structure
 
 ```text
 App33_player/
-├── index.html          # หน้าเว็บเครื่องเล่นเพลง MP3
-├── style.css           # สไตล์ Dark Studio รองรับมือถือและคอมพิวเตอร์
-├── app.js              # ระบบเล่นเพลง, Loop, Random, ค้นหา และโหลดไฟล์จากเครื่อง
-├── publish.ps1         # สคริปต์สแกน mp3/ สร้าง playlist และ git push ขึ้น GitHub
-├── publish.bat         # ดับเบิลคลิกเพื่อรัน publish.ps1 บน Windows
-├── .nojekyll           # ให้ GitHub Pages เสิร์ฟไฟล์ทั้งหมดตามปกติ
-├── .gitignore
-├── README.md
-└── mp3/
-    ├── README.txt
-    ├── playlist.json   # สร้างอัตโนมัติโดย publish.ps1 (สำหรับ GitHub Pages)
-    └── playlist.js     # สร้างอัตโนมัติโดย publish.ps1 (สำหรับเปิด index.html ในเครื่อง)
+  index.html
+  style.css
+  app.js
+  publish.ps1
+  publish.bat
+  .nojekyll
+  .gitignore
+  data/
+    catalog.json      # Public Radio & Podcast catalog (Music / Knowledge, EN / TH)
+    catalog.js        # Auto-generated mirror for file:// playback
+  mp3/
+    .gitkeep
+    playlist.json     # Auto-generated from mp3/
+    playlist.js       # Auto-generated mirror for file:// playback
 ```
 
-## วิธีใช้งาน
+## Sources
 
-### 1. เพิ่มเพลง Default
-1. วางไฟล์เสียง (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`, `.aac`, `.opus`) ลงในโฟลเดอร์ `mp3/` หรือจะแยกเป็นโฟลเดอร์ย่อยตามอัลบั้มก็ได้ เช่น `mp3/Album 01/01 - My Song.mp3`
-2. แนะนำให้ตั้งชื่อไฟล์แบบ **`ชื่อศิลปิน - ชื่อเพลง.mp3`** เพื่อให้หน้า Player แยกชื่อศิลปินและชื่อเพลงให้อัตโนมัติ
-3. GitHub จำกัดขนาดไฟล์ไม่เกิน **100 MB ต่อไฟล์** (สคริปต์จะเตือนถ้าเกิน 50 MB และหยุดก่อน push ถ้าเกิน 100 MB)
+- **MP3**: Tracks scanned from `mp3/` (supports subfolders and `Artist - Title` filenames).
+- **Local**: Multi-file picker, folder picker, and drag-and-drop (direct in-browser playback).
+- **Radio**: Curated public streams (`Music`, `Knowledge`, `EN`, `TH`) plus custom stream links saved in `localStorage`. Supports MP3/AAC and HLS (`.m3u8`) via `hls.js`.
+- **Podcast**: Curated RSS feeds (`Music`, `Knowledge`, `EN`, `TH`) plus custom RSS or direct audio URLs saved in `localStorage`. Clicking a show opens its episode list and plays immediately.
 
-### 2. เปิดฟังในเครื่อง (Local)
-- ดับเบิลคลิก `publish.bat` หรือรัน `powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1 -BuildOnly` เพื่ออัปเดต `mp3/playlist.js`
-- เปิดไฟล์ `index.html` ด้วยเบราว์เซอร์ได้ทันที (ไม่ต้องเปิด local server)
+## Build & Upload (Antigravity Source Control)
 
-### 3. Publish ขึ้น GitHub Pages
-1. สร้าง Repository ใหม่ (แบบเปล่า ๆ) บน GitHub
-2. ดับเบิลคลิกไฟล์ **`publish.bat`**
-   - ครั้งแรกสคริปต์จะถาม **GitHub Repository URL** (เช่น `https://github.com/username/repo.git`)
-   - สคริปต์จะสร้าง `mp3/playlist.json` & `mp3/playlist.js`, ทำ `git init` (ถ้ายังไม่มี), `git commit` และ `git push -u origin main` ให้อัตโนมัติ
-3. เปิด GitHub Pages บนเว็บ GitHub:
-   - เข้าที่ Repository → **Settings** → **Pages**
-   - ภายใต้ **Build and deployment** → Source: **Deploy from a branch**
-   - เลือก Branch: **`main`** และ Folder: **`/ (root)`** → กด **Save**
-4. ครั้งต่อไปที่เพิ่มหรือลบเพลงใน `mp3/` แค่ดับเบิลคลิก `publish.bat` อีกรอบได้เลย
+1. Drop audio files (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`, `.aac`, `.opus`) into `mp3/`.
+2. Run `publish.bat` (or `powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1`) to regenerate `mp3/playlist.json`, `mp3/playlist.js`, and `data/catalog.js`.
+3. Stage, commit, and push using **Antigravity Source Control**.
+4. In GitHub repository settings, enable **Pages -> Deploy from a branch -> `main` / `(root)`**.
 
-> **พารามิเตอร์เพิ่มเติม (PowerShell):**
-> - `.\publish.ps1 -BuildOnly` — อัปเดต playlist เท่านั้น ยังไม่ push
-> - `.\publish.ps1 -RepoUrl "https://github.com/user/repo.git"` — ระบุ URL ผ่าน command line
-> - `.\publish.ps1 -Message "Add new songs"` — กำหนดข้อความ commit เอง
+Optional CLI push: `.\publish.ps1 -Push -RepoUrl "https://github.com/OWNER/REPO.git"`.
 
-## ฟีเจอร์เครื่องเล่นเพลง
+## Shortcuts
 
-- **Default MP3**: โหลดรายการเพลงจากโฟลเดอร์ `mp3/` ของเว็บไซต์อัตโนมัติ
-- **โหลด Playlist จากเครื่องผู้ใช้**:
-  - กดปุ่ม **เลือกไฟล์** (เลือกได้หลายไฟล์)
-  - กดปุ่ม **เลือกโฟลเดอร์**
-  - **ลากและวาง (Drag & Drop)** ไฟล์หรือทั้งโฟลเดอร์ลงบนหน้าเว็บได้ทันที
-  - ลบรายเพลงหรือล้างรายการในเครื่องได้ และสลับกลับไปฟัง **Default MP3** ได้ตลอดเวลา
-  - ไฟล์จากเครื่องจะเล่นในเบราว์เซอร์โดยตรง ไม่มีการอัปโหลดขึ้นเซิร์ฟเวอร์
-- **ปุ่มควบคุมมาตรฐาน**: Play / Pause, Previous, Next, Stop, Seek bar, Volume slider + Mute
-- **Loop 3 โหมด**: ปิด → วนทั้งรายการ → วนเพลงเดียว
-- **Random / Shuffle**: สุ่มลำดับเพลงแบบ Fisher-Yates (ไม่ซ้ำเพลงเดิมในรอบเดียว)
-- **ค้นหาเพลง** ตามชื่อเพลง ศิลปิน หรือชื่อโฟลเดอร์
-- **รองรับ Media Keys** ของคีย์บอร์ด/ระบบปฏิบัติการ และจำค่าระดับเสียง/Loop/Shuffle ไว้ในเครื่อง
-
-## คีย์ลัด (Keyboard Shortcuts)
-
-| ปุ่ม | การทำงาน |
-| :--- | :--- |
-| `Space` | เล่น / หยุดชั่วคราว |
-| `←` / `→` | ถอยหลัง / เดินหน้า 5 วินาที |
-| `↑` / `↓` | เพิ่ม / ลดระดับเสียง |
-| `N` / `P` | เพลงถัดไป / เพลงก่อนหน้า |
-| `L` | สลับโหมดวนซ้ำ (ปิด / ทั้งรายการ / เพลงเดียว) |
-| `S` หรือ `R` | เปิด/ปิด สุ่มเพลง (Shuffle) |
-| `M` | ปิด/เปิดเสียง (Mute) |
+`Space` Play/Pause | `Left`/`Right` Seek 5s | `Up`/`Down` Volume | `N`/`P` Next/Prev | `L` Loop | `S`/`R` Shuffle | `M` Mute

@@ -2,6 +2,7 @@ param(
     [string]$RepoUrl = "",
     [string]$Branch = "main",
     [string]$Message = "",
+    [switch]$Push,
     [switch]$BuildOnly
 )
 
@@ -10,8 +11,11 @@ $ErrorActionPreference = "Stop"
 
 $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Mp3Dir = Join-Path $RootDir "mp3"
+$DataDir = Join-Path $RootDir "data"
 $PlaylistJsonPath = Join-Path $Mp3Dir "playlist.json"
 $PlaylistJsPath = Join-Path $Mp3Dir "playlist.js"
+$CatalogJsonPath = Join-Path $DataDir "catalog.json"
+$CatalogJsPath = Join-Path $DataDir "catalog.js"
 $NoJekyllPath = Join-Path $RootDir ".nojekyll"
 
 $AllowedExtensions = @(".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".opus")
@@ -99,16 +103,17 @@ function Get-GitHubPagesUrl {
 }
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "  MP3 Web Player - Build & Publish" -ForegroundColor Cyan
+Write-Host "  Audio Player - Build Manifests" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
+
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 # Ensure mp3 folder and .nojekyll exist
 if (-not (Test-Path -LiteralPath $Mp3Dir)) {
     New-Item -ItemType Directory -Path $Mp3Dir -Force | Out-Null
 }
 if (-not (Test-Path -LiteralPath $NoJekyllPath)) {
-    $utf8NoBomInit = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($NoJekyllPath, "", $utf8NoBomInit)
+    [System.IO.File]::WriteAllText($NoJekyllPath, "", $utf8NoBom)
 }
 
 # Scan audio files recursively in mp3/
@@ -181,19 +186,30 @@ $manifest = [ordered]@{
 }
 
 $json = ConvertTo-Json -InputObject $manifest -Depth 5
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($PlaylistJsonPath, $json + "`r`n", $utf8NoBom)
 [System.IO.File]::WriteAllText($PlaylistJsPath, "window.DEFAULT_PLAYLIST = " + $json + ";`r`n", $utf8NoBom)
 
-Write-Host "[OK] Found $($tracks.Count) audio track(s) in mp3/." -ForegroundColor Green
+Write-Host "[OK] MP3 tracks scanned: $($tracks.Count)" -ForegroundColor Green
 Write-Host "[OK] Generated mp3/playlist.json and mp3/playlist.js" -ForegroundColor Green
 
-if ($BuildOnly) {
-    Write-Host "[DONE] BuildOnly mode finished." -ForegroundColor Cyan
+# Mirror data/catalog.json -> data/catalog.js for file:// compatibility
+if (Test-Path -LiteralPath $CatalogJsonPath) {
+    $catalogRaw = [System.IO.File]::ReadAllText($CatalogJsonPath, $utf8NoBom).Trim()
+    if (-not [string]::IsNullOrWhiteSpace($catalogRaw)) {
+        # Validate JSON structure
+        $null = ConvertFrom-Json -InputObject $catalogRaw
+        [System.IO.File]::WriteAllText($CatalogJsPath, "window.MEDIA_CATALOG = " + $catalogRaw + ";`r`n", $utf8NoBom)
+        Write-Host "[OK] Synced data/catalog.js from data/catalog.json" -ForegroundColor Green
+    }
+}
+
+if ($BuildOnly -or (-not $Push)) {
+    Write-Host ""
+    Write-Host "[DONE] Ready to commit & push via Antigravity Source Control." -ForegroundColor Cyan
     exit 0
 }
 
-# Publish to GitHub
+# Optional CLI push mode (-Push)
 $gitExe = Find-GitExe
 if (-not $gitExe) {
     Write-Host "[ERROR] Git executable not found. Please install Git for Windows or add it to PATH." -ForegroundColor Red
@@ -225,27 +241,17 @@ try {
 
     if ([string]::IsNullOrWhiteSpace($originUrl)) {
         if ([string]::IsNullOrWhiteSpace($RepoUrl)) {
-            Write-Host ""
-            Write-Host "No Git remote 'origin' is configured yet." -ForegroundColor Yellow
-            Write-Host "Create an empty repository on GitHub first, then paste its URL below." -ForegroundColor Yellow
-            Write-Host "Example: https://github.com/YOUR_USERNAME/YOUR_REPO.git" -ForegroundColor DarkGray
             $RepoUrl = Read-Host "GitHub Repository URL (leave blank to skip push)"
         }
         if ([string]::IsNullOrWhiteSpace($RepoUrl)) {
-            Write-Host ""
-            Write-Host "[INFO] Playlist files were built, but push was skipped because no repository URL was provided." -ForegroundColor Yellow
-            Write-Host "Re-run publish.bat (or .\publish.ps1 -RepoUrl <URL>) when your GitHub repo is ready." -ForegroundColor Yellow
+            Write-Host "[INFO] Push skipped (no repository URL provided)." -ForegroundColor Yellow
             exit 0
         }
         $originUrl = $RepoUrl.Trim()
         & $gitExe remote add origin $originUrl
         if ($LASTEXITCODE -ne 0) { throw "Failed to add remote 'origin'." }
-        Write-Host "[OK] Added remote 'origin': $originUrl" -ForegroundColor Green
-    } else {
-        Write-Host "[INFO] Using remote 'origin': $originUrl" -ForegroundColor DarkGray
     }
 
-    Write-Host "[INFO] Staging files..." -ForegroundColor Cyan
     & $gitExe add -A
     if ($LASTEXITCODE -ne 0) { throw "git add failed." }
 
@@ -253,35 +259,23 @@ try {
     if ($statusLines.Count -gt 0) {
         if ([string]::IsNullOrWhiteSpace($Message)) {
             $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm"
-            $Message = "Update playlist ($($tracks.Count) tracks) - $timestamp"
+            $Message = "Update media ($($tracks.Count) mp3) - $timestamp"
         }
-        Write-Host "[INFO] Committing: $Message" -ForegroundColor Cyan
         & $gitExe commit -m $Message
         if ($LASTEXITCODE -ne 0) { throw "git commit failed." }
-    } else {
-        Write-Host "[INFO] No new changes to commit." -ForegroundColor DarkGray
     }
 
-    Write-Host "[INFO] Pushing to origin/$Branch..." -ForegroundColor Cyan
     & $gitExe push -u origin $Branch
     if ($LASTEXITCODE -ne 0) {
-        Write-Host ""
-        Write-Host "[ERROR] Push failed. Common fixes:" -ForegroundColor Red
-        Write-Host "  1. If the remote repo already has commits (e.g. README), run:" -ForegroundColor Yellow
-        Write-Host "     git pull --rebase origin $Branch" -ForegroundColor White
-        Write-Host "     then run publish.bat again." -ForegroundColor Yellow
-        Write-Host "  2. Check your GitHub login / Personal Access Token / SSH key." -ForegroundColor Yellow
-        Write-Host "  3. Verify the remote URL is correct: $originUrl" -ForegroundColor Yellow
+        Write-Host "[ERROR] Push failed. Check remote URL, branch state, or credentials." -ForegroundColor Red
         exit 1
     }
 
-    Write-Host ""
     Write-Host "[OK] Published successfully to GitHub!" -ForegroundColor Green
     $pagesUrl = Get-GitHubPagesUrl -Url $originUrl
     if ($pagesUrl) {
-        Write-Host "GitHub Pages URL : $pagesUrl" -ForegroundColor Cyan
+        Write-Host "GitHub Pages URL: $pagesUrl" -ForegroundColor Cyan
     }
-    Write-Host "Enable Pages     : Repo Settings -> Pages -> Deploy from a branch -> $Branch / (root)" -ForegroundColor DarkGray
     exit 0
 } finally {
     Pop-Location
