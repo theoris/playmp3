@@ -203,6 +203,24 @@ if (Test-Path -LiteralPath $CatalogJsonPath) {
     }
 }
 
+# Bump ?v= cache-busting query strings in index.html
+$IndexHtmlPath = Join-Path $RootDir "index.html"
+if (Test-Path -LiteralPath $IndexHtmlPath) {
+    $ver = (Get-Date).ToUniversalTime().ToString("yyyyMMddHHmmss")
+    $htmlRaw = [System.IO.File]::ReadAllText($IndexHtmlPath, $utf8NoBom)
+    $assets = @("style.css", "data/catalog.js", "mp3/playlist.js", "app.js")
+    $updatedHtml = $htmlRaw
+    foreach ($asset in $assets) {
+        $escaped = [regex]::Escape($asset)
+        $pattern = "$escaped(\?v=[^""']*)?"
+        $updatedHtml = [regex]::Replace($updatedHtml, $pattern, "$asset`?v=$ver")
+    }
+    if ($updatedHtml -ne $htmlRaw) {
+        [System.IO.File]::WriteAllText($IndexHtmlPath, $updatedHtml, $utf8NoBom)
+        Write-Host "[OK] Updated cache-busting asset versions (?v=$ver) in index.html" -ForegroundColor Green
+    }
+}
+
 if ($BuildOnly -or (-not $Push)) {
     Write-Host ""
     Write-Host "[DONE] Ready to commit & push via Antigravity Source Control." -ForegroundColor Cyan

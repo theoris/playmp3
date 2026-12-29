@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261229012159">
 </head>
 <body>
     <div class="app">
@@ -19,25 +19,6 @@
                 </div>
                 <h1 class="brand-title">Audio Web Player</h1>
             </div>
-
-            <nav class="source-tabs" role="tablist" aria-label="Media source">
-                <button id="tab-mp3" class="source-tab active" type="button" role="tab" aria-selected="true">
-                    <span>MP3</span>
-                    <span id="count-mp3" class="badge">0</span>
-                </button>
-                <button id="tab-local" class="source-tab" type="button" role="tab" aria-selected="false">
-                    <span>Local</span>
-                    <span id="count-local" class="badge">0</span>
-                </button>
-                <button id="tab-radio" class="source-tab" type="button" role="tab" aria-selected="false">
-                    <span>Radio</span>
-                    <span id="count-radio" class="badge">0</span>
-                </button>
-                <button id="tab-podcast" class="source-tab" type="button" role="tab" aria-selected="false">
-                    <span>Podcast</span>
-                    <span id="count-podcast" class="badge">0</span>
-                </button>
-            </nav>
         </header>
 
         <div id="alert-banner" class="banner hidden" role="alert">
@@ -147,6 +128,24 @@
             </section>
 
             <section class="panel playlist-card" aria-label="Library">
+                <nav class="source-tabs" role="tablist" aria-label="Media source">
+                    <button id="tab-mp3" class="source-tab active" type="button" role="tab" aria-selected="true">
+                        <span>MP3</span>
+                        <span id="count-mp3" class="badge">0</span>
+                    </button>
+                    <button id="tab-local" class="source-tab" type="button" role="tab" aria-selected="false">
+                        <span>Local</span>
+                        <span id="count-local" class="badge">0</span>
+                    </button>
+                    <button id="tab-radio" class="source-tab" type="button" role="tab" aria-selected="false">
+                        <span>Radio</span>
+                        <span id="count-radio" class="badge">0</span>
+                    </button>
+                    <button id="tab-podcast" class="source-tab" type="button" role="tab" aria-selected="false">
+                        <span>Podcast</span>
+                        <span id="count-podcast" class="badge">0</span>
+                    </button>
+                </nav>
                 <div class="playlist-header">
                     <div class="playlist-header-top">
                         <div class="playlist-title-group">
@@ -277,8 +276,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js"></script>
-    <script src="mp3/playlist.js"></script>
-    <script src="app.js"></script>
+    <script src="data/catalog.js?v=20261229012159"></script>
+    <script src="mp3/playlist.js?v=20261229012159"></script>
+    <script src="app.js?v=20261229012159"></script>
 </body>
 </html>

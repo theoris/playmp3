@@ -89,13 +89,12 @@ body {
 }
 
 .source-tabs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    background: rgba(15, 20, 32, 0.85);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 4px;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(15, 20, 32, 0.72);
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+    gap: 6px;
 }
 
 .source-tab {
@@ -106,13 +105,15 @@ body {
     font: inherit;
     font-size: 0.86rem;
     font-weight: 600;
-    padding: 7px 12px;
-    border-radius: 9px;
+    padding: 9px 10px;
+    border-radius: 10px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     transition: background 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
 }
 
 .source-tab:hover {
@@ -995,5 +996,11 @@ body {
 
     .track-list {
         max-height: 400px;
+    }
+}
+
+@media (max-width: 480px) {
+    .source-tabs {
+        grid-template-columns: repeat(2, 1fr);
     }
 }

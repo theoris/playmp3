@@ -336,21 +336,27 @@
     }
 
     function loadMp3Playlist() {
-        var apply = function (tracks) {
+        var apply = function (tracks, allowAutoSelect) {
             state.mp3Tracks = tracks;
-            if (state.activeTab === 'mp3' && state.playingSource === null && tracks.length > 0) {
+            if (allowAutoSelect && state.activeTab === 'mp3' && state.playingSource === null && tracks.length > 0) {
                 state.playingSource = 'mp3';
                 state.playingQueue = tracks;
                 loadTrackAt(0, false);
+            } else if (state.playingSource === 'mp3' && !state.isPlaying) {
+                state.playingQueue = tracks;
+                if (state.currentIndex >= tracks.length) {
+                    state.currentIndex = tracks.length > 0 ? 0 : -1;
+                }
             }
             renderAll();
         };
 
-        var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
-        if (!isHttp) {
-            apply(normalizeMp3Manifest(window.DEFAULT_PLAYLIST));
-            return;
+        if (window.DEFAULT_PLAYLIST) {
+            apply(normalizeMp3Manifest(window.DEFAULT_PLAYLIST), true);
         }
+
+        var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        if (!isHttp) return;
 
         fetch('mp3/playlist.json?t=' + Date.now(), { cache: 'no-store' })
             .then(function (res) {
@@ -358,10 +364,12 @@
                 return res.json();
             })
             .then(function (json) {
-                apply(normalizeMp3Manifest(json));
+                apply(normalizeMp3Manifest(json), state.playingSource === null);
             })
             .catch(function () {
-                apply(normalizeMp3Manifest(window.DEFAULT_PLAYLIST));
+                if (!window.DEFAULT_PLAYLIST) {
+                    apply([], false);
+                }
             });
     }
 
@@ -373,11 +381,12 @@
     }
 
     function loadCatalog() {
-        var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
-        if (!isHttp) {
+        if (window.MEDIA_CATALOG) {
             applyCatalog(window.MEDIA_CATALOG);
-            return;
         }
+
+        var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        if (!isHttp) return;
 
         fetch('data/catalog.json?t=' + Date.now(), { cache: 'no-store' })
             .then(function (res) {
@@ -386,7 +395,7 @@
             })
             .then(applyCatalog)
             .catch(function () {
-                applyCatalog(window.MEDIA_CATALOG);
+                // Keep hydrated window.MEDIA_CATALOG if fetch fails
             });
     }
 
