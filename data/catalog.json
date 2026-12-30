@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T13:35:00Z",
+  "updatedAt": "2026-12-30T13:45:00Z",
   "radios": [
     {
       "id": "rp-main",
@@ -62,6 +62,186 @@
       "category": "Music",
       "lang": "EN",
       "url": "https://icecast.walmradio.com:8443/classic",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-country-kickin",
+      "name": "181.FM - Kickin' Country",
+      "genre": "Country / Modern Country",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-kickincountry_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-country-highway",
+      "name": "181.FM - Highway 181",
+      "genre": "Classic Country",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-highway_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-country-real",
+      "name": "181.FM - Real Country",
+      "genre": "Country / Traditional",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-realcountry_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-country-outlaw",
+      "name": "Outlaw Country Radio",
+      "genre": "Outlaw Country / Americana",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://r.bgp.rodeo/listen/outlaw/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rap-beat",
+      "name": "181.FM - The Beat",
+      "genre": "Hip-Hop / Rap / R&B",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-beat_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rap-oldschool",
+      "name": "181.FM - Old School HipHop",
+      "genre": "Old School Rap / Hip-Hop",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-oldschool_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rap-westcoast",
+      "name": "West Coast G-Funk & Hip-Hop",
+      "genre": "Rap / West Coast Hip-Hop",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://r.bgp.rodeo/listen/west_coast/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rap-muzichub",
+      "name": "Hip Hop Muzic Hub",
+      "genre": "Rap / Hip-Hop",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://c11.radioboss.fm:8187/stream",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-reggae-roots",
+      "name": "181.FM - Reggae Roots",
+      "genre": "Reggae / Roots",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-reggae_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-reggae-joint",
+      "name": "Joint Radio Reggae",
+      "genre": "Reggae / Dub / Dancehall",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://jointil.com/stream-reggae",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-reggae-chillcafe",
+      "name": "Reggae Chill Cafe",
+      "genre": "Reggae / Chill / Dub",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://maggie.torontocast.com:2020/stream/reggaechillcafe",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-reggae-zip103",
+      "name": "Zip FM 103 Jamaica",
+      "genre": "Reggae / Dancehall",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://stream.zeno.fm/c0ytcn43vxquv",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rock-rp",
+      "name": "Radio Paradise - Rock Mix",
+      "genre": "Rock / Classic & Modern Rock",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://stream.radioparadise.com/rock-128",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rock-eagle",
+      "name": "181.FM - The Eagle",
+      "genre": "Classic Rock",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-eagle_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rock-181",
+      "name": "181.FM - Rock 181",
+      "genre": "Active Rock / Hard Rock",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-rock_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-rock-buzz",
+      "name": "181.FM - The Buzz",
+      "genre": "Alternative Rock",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-buzz_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-inst-guitar",
+      "name": "181.FM - Classical Guitar",
+      "genre": "Instrumental / Guitar",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-classicalguitar_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-inst-whisperings",
+      "name": "Whisperings: Solo Piano Radio",
+      "genre": "Instrumental / Solo Piano",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://pianosolo.streamguys1.com/live",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-inst-radioart",
+      "name": "Radio Art - Solo Piano",
+      "genre": "Instrumental / Piano",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://live.radioart.com/fSolo_piano.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-inst-chilled",
+      "name": "181.FM - Chilled Out",
+      "genre": "Instrumental / Chillout / Ambient",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-chilled_128k.mp3",
       "streamType": "audio"
     },
     {
