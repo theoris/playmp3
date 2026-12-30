@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css?v=20261230125256">
+    <link rel="stylesheet" href="style.css?v=20261230130658">
 </head>
 <body>
     <div class="app">
@@ -40,7 +40,8 @@
         <main class="hero-stage">
             <section id="player-card" class="panel player-card" aria-label="Player">
                 <div class="artwork-wrap">
-                    <div class="disc" aria-hidden="true">
+                    <div id="disc-wrap" class="disc" aria-hidden="true">
+                        <img id="disc-artwork" class="disc-artwork hidden" alt="">
                         <div class="disc-inner">
                             <div class="eq-bars">
                                 <span></span>
@@ -61,7 +62,13 @@
                     <p id="track-artist" class="track-artist">&nbsp;</p>
                     <div id="live-track-box" class="live-track-box hidden" aria-live="polite">
                         <span class="live-track-dot" aria-hidden="true"></span>
-                        <span id="live-track-text" class="live-track-text"></span>
+                        <div class="live-track-lines">
+                            <div class="live-track-primary">
+                                <span id="live-track-title" class="live-track-title"></span>
+                                <span id="live-track-artist" class="live-track-artist"></span>
+                            </div>
+                            <div id="live-album-meta" class="live-album-meta hidden"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -142,6 +149,20 @@
                 <div class="mode-status">
                     <span id="chip-loop" class="status-chip">Loop: Off</span>
                     <span id="chip-shuffle" class="status-chip">Shuffle: Off</span>
+                    <span id="chip-quality" class="status-chip hidden"></span>
+                    <button id="btn-lyrics" class="status-chip status-chip-btn" type="button" aria-expanded="false">Lyrics</button>
+                </div>
+
+                <div id="lyrics-panel" class="lyrics-panel hidden" aria-label="Lyrics">
+                    <div class="lyrics-header">
+                        <div class="lyrics-header-text">
+                            <span id="lyrics-heading" class="lyrics-heading">Lyrics</span>
+                            <span id="lyrics-track-label" class="lyrics-track-label"></span>
+                        </div>
+                        <button id="btn-close-lyrics" class="icon-btn lyrics-close-btn" type="button" aria-label="Hide lyrics">&times;</button>
+                    </div>
+                    <div id="lyrics-body" class="lyrics-body"></div>
+                    <div id="lyrics-links" class="lyrics-links"></div>
                 </div>
 
                 <nav class="launcher-bar" aria-label="Open library">
@@ -160,6 +181,10 @@
                     <button id="launch-love" class="launch-btn launch-love" type="button" data-drawer-tab="love">
                         <span class="launch-label">&#9829; Love</span>
                         <span id="launch-count-love" class="badge">0</span>
+                    </button>
+                    <button id="launch-history" class="launch-btn" type="button" data-drawer-tab="history">
+                        <span class="launch-label">History</span>
+                        <span id="launch-count-history" class="badge">0</span>
                     </button>
                 </nav>
             </section>
@@ -193,6 +218,10 @@
             <button id="tab-love" class="source-tab tab-love" type="button" role="tab" aria-selected="false">
                 <span>&#9829; Love</span>
                 <span id="count-love" class="badge">0</span>
+            </button>
+            <button id="tab-history" class="source-tab" type="button" role="tab" aria-selected="false">
+                <span>History</span>
+                <span id="count-history" class="badge">0</span>
             </button>
         </nav>
 
@@ -229,6 +258,10 @@
                     <div id="actions-podcast" class="action-group hidden">
                         <button id="btn-refresh-episodes" class="btn btn-sm hidden" type="button">Refresh</button>
                         <button id="btn-toggle-podcast-form" class="btn btn-primary btn-sm" type="button">+ Add Podcast</button>
+                    </div>
+
+                    <div id="actions-history" class="action-group hidden">
+                        <button id="btn-clear-history" class="btn btn-danger btn-sm hidden" type="button">Clear</button>
                     </div>
                 </div>
             </div>
@@ -439,8 +472,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js?v=20261230125256"></script>
-    <script src="mp3/playlist.js?v=20261230125256"></script>
-    <script src="app.js?v=20261230125256"></script>
+    <script src="data/catalog.js?v=20261230130658"></script>
+    <script src="mp3/playlist.js?v=20261230130658"></script>
+    <script src="app.js?v=20261230130658"></script>
 </body>
 </html>

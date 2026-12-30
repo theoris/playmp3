@@ -27,12 +27,13 @@ App33_player/
 
 ## Features
 
-- **Main Player**: Centered player deck with Play/Pause, Prev, Next, Stop, Seek, Volume/Mute, Loop (`Off` / `All` / `One`), Shuffle, Favorite heart toggle, and quick launchers (`MP3`, `Radio`, `Podcast`, `Love`).
+- **Main Player**: Centered player deck with Play/Pause, Prev, Next, Stop, Seek, Volume/Mute, Loop (`Off` / `All` / `One`), Shuffle, Favorite heart toggle, live album artwork & album/year metadata, stream quality chip, toggleable Lyrics panel (`LRCLIB` + Google/Genius/YouTube search fallback links), and quick launchers (`MP3`, `Radio`, `Podcast`, `Love`, `History`).
 - **Collapsible Sidebar**: Slide-over library drawer closed by default. Tabs:
   - **MP3**: Sub-tabs for **GitHub** (`mp3/` repository tracks) and **Local** (multi-file picker, folder picker, and drag-and-drop).
   - **Radio**: 82 public stations across `EN`, `TH`, `JP`, `ZH`, `ES`, `FR`, `RU`, `AR`, `KR`, `LA`, `MM`, `VN`, `TR`, `MN`, `IN` (`Music`, `Knowledge`) with full-name hover tooltips on language codes, plus `+ Add Radio` custom streams saved in `localStorage`. Supports MP3/AAC, HLS (`.m3u8`) via `hls.js`, and live Now Playing song metadata via `/api/nowplaying` (with browser ICY and HLS ID3 fallbacks).
   - **Podcast**: 19 CORS-enabled RSS feeds (`EN`, `TH`) plus `+ Add Podcast` custom RSS or direct audio URLs. Clicking a show opens its episode list and plays immediately.
   - **Love**: Favorites list with type filters (`All`, `MP3`, `Radio`, `Podcast`, `Local`). Non-local favorites persist in `localStorage`.
+  - **History**: Recently played radio songs with timestamp, station name, album/year, YouTube search link, and Lyrics lookup, persisted in `localStorage`.
   - **Item Actions**: Every row supports Favorite (`heart`), Edit/Inspect Name & URL (`pencil`, with URL copy), and Remove (`x`), persisted in `localStorage` with a `Reset` button to restore modified/removed catalog items.
 - **12 Skins / Templates**: `Midnight Studio`, `Retro Winamp`, `Warm Vinyl`, `Neon Cyberpunk`, `Nordic Light`, `Sakura Blossom`, `Matcha Zen`, `Synthwave Sunset`, `Deep Ocean`, `Studio Mono`, `Amber CRT`, and `Obsidian Gold`.
 

@@ -9,7 +9,9 @@
     var FAVORITES_KEY = 'app33_favorites_v1';
     var REMOVED_ITEMS_KEY = 'app33_removed_items_v1';
     var OVERRIDES_KEY = 'app33_item_overrides_v1';
+    var HISTORY_KEY = 'app33_radio_history_v1';
     var MAX_EPISODES = 50;
+    var MAX_HISTORY = 100;
 
     var LANG_NAMES = {
         All: 'All Languages',
@@ -72,8 +74,20 @@
         isPlaying: false,
         isLive: false,
         liveNowPlaying: '',
+        liveArtist: '',
+        liveTitle: '',
+        liveAlbum: '',
+        liveYear: '',
+        liveArtwork: '',
+        liveQuality: '',
         nowPlayingTimer: null,
         nowPlayingToken: 0,
+        nowPlayingCooldownUntil: 0,
+        lyricsOpen: false,
+        lyricsCache: {},
+        lyricsOverrideQuery: null,
+        metaCache: {},
+        radioHistory: [],
         loopMode: 'off',            // 'off' | 'all' | 'one'
         shuffle: false,
         shuffleOrder: [],
@@ -103,11 +117,15 @@
         alertText: document.getElementById('alert-text'),
         alertClose: document.getElementById('alert-close'),
         trackSourcePill: document.getElementById('track-source-pill'),
+        discWrap: document.getElementById('disc-wrap'),
+        discArtwork: document.getElementById('disc-artwork'),
         trackTitle: document.getElementById('track-title'),
         btnFavCurrent: document.getElementById('btn-fav-current'),
         trackArtist: document.getElementById('track-artist'),
         liveTrackBox: document.getElementById('live-track-box'),
-        liveTrackText: document.getElementById('live-track-text'),
+        liveTrackTitle: document.getElementById('live-track-title'),
+        liveTrackArtist: document.getElementById('live-track-artist'),
+        liveAlbumMeta: document.getElementById('live-album-meta'),
         seekBar: document.getElementById('seek-bar'),
         currentTime: document.getElementById('current-time'),
         totalTime: document.getElementById('total-time'),
@@ -127,14 +145,24 @@
         volumeValue: document.getElementById('volume-value'),
         chipLoop: document.getElementById('chip-loop'),
         chipShuffle: document.getElementById('chip-shuffle'),
+        chipQuality: document.getElementById('chip-quality'),
+        btnLyrics: document.getElementById('btn-lyrics'),
+        lyricsPanel: document.getElementById('lyrics-panel'),
+        lyricsHeading: document.getElementById('lyrics-heading'),
+        lyricsTrackLabel: document.getElementById('lyrics-track-label'),
+        btnCloseLyrics: document.getElementById('btn-close-lyrics'),
+        lyricsBody: document.getElementById('lyrics-body'),
+        lyricsLinks: document.getElementById('lyrics-links'),
         launchMp3: document.getElementById('launch-mp3'),
         launchRadio: document.getElementById('launch-radio'),
         launchPodcast: document.getElementById('launch-podcast'),
         launchLove: document.getElementById('launch-love'),
+        launchHistory: document.getElementById('launch-history'),
         launchCountMp3: document.getElementById('launch-count-mp3'),
         launchCountRadio: document.getElementById('launch-count-radio'),
         launchCountPodcast: document.getElementById('launch-count-podcast'),
         launchCountLove: document.getElementById('launch-count-love'),
+        launchCountHistory: document.getElementById('launch-count-history'),
         drawerBackdrop: document.getElementById('drawer-backdrop'),
         libraryDrawer: document.getElementById('library-drawer'),
         btnRestoreDefaults: document.getElementById('btn-restore-defaults'),
@@ -143,10 +171,12 @@
         tabRadio: document.getElementById('tab-radio'),
         tabPodcast: document.getElementById('tab-podcast'),
         tabLove: document.getElementById('tab-love'),
+        tabHistory: document.getElementById('tab-history'),
         countMp3: document.getElementById('count-mp3'),
         countRadio: document.getElementById('count-radio'),
         countPodcast: document.getElementById('count-podcast'),
         countLove: document.getElementById('count-love'),
+        countHistory: document.getElementById('count-history'),
         mp3Subtabs: document.getElementById('mp3-subtabs'),
         subtabGithub: document.getElementById('subtab-github'),
         subtabLocal: document.getElementById('subtab-local'),
@@ -158,6 +188,8 @@
         actionsLocal: document.getElementById('actions-local'),
         actionsRadio: document.getElementById('actions-radio'),
         actionsPodcast: document.getElementById('actions-podcast'),
+        actionsHistory: document.getElementById('actions-history'),
+        btnClearHistory: document.getElementById('btn-clear-history'),
         btnAddFiles: document.getElementById('btn-add-files'),
         btnAddFolder: document.getElementById('btn-add-folder'),
         btnClearLocal: document.getElementById('btn-clear-local'),
@@ -276,6 +308,8 @@
             mp3: Array.isArray(removed && removed.mp3) ? removed.mp3 : []
         };
         state.itemOverrides = (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) ? overrides : {};
+        var history = readJsonStorage(HISTORY_KEY, []);
+        state.radioHistory = Array.isArray(history) ? history : [];
     }
 
     function saveCustomRadios() { writeJsonStorage(CUSTOM_RADIOS_KEY, state.customRadios); }
@@ -283,6 +317,7 @@
     function saveFavorites() { writeJsonStorage(FAVORITES_KEY, state.favorites); }
     function saveRemovedItems() { writeJsonStorage(REMOVED_ITEMS_KEY, state.removedItems); }
     function saveItemOverrides() { writeJsonStorage(OVERRIDES_KEY, state.itemOverrides); }
+    function saveRadioHistory() { writeJsonStorage(HISTORY_KEY, state.radioHistory); }
 
     function hasCatalogChanges() {
         return state.removedItems.radios.length > 0 ||
@@ -1090,6 +1125,44 @@
         }
     }
 
+    function decodeHtmlEntities(str) {
+        if (!str || str.indexOf('&') === -1) return str || '';
+        return str
+            .replace(/&#(\d+);/g, function (_, num) {
+                var code = parseInt(num, 10);
+                return (isFinite(code) && code > 0 && code <= 0x10ffff) ? String.fromCodePoint(code) : _;
+            })
+            .replace(/&#x([0-9a-f]+);/gi, function (_, hex) {
+                var code = parseInt(hex, 16);
+                return (isFinite(code) && code > 0 && code <= 0x10ffff) ? String.fromCodePoint(code) : _;
+            })
+            .replace(/&amp;/gi, '&')
+            .replace(/&quot;/gi, '"')
+            .replace(/&apos;/gi, "'")
+            .replace(/&lt;/gi, '<')
+            .replace(/&gt;/gi, '>');
+    }
+
+    function setDiscArtwork(url) {
+        state.liveArtwork = url || '';
+        if (url) {
+            el.discArtwork.src = url;
+            el.discArtwork.classList.remove('hidden');
+            el.discWrap.classList.add('has-artwork');
+        } else {
+            el.discArtwork.removeAttribute('src');
+            el.discArtwork.classList.add('hidden');
+            el.discWrap.classList.remove('has-artwork');
+        }
+    }
+
+    function formatAlbumMeta(album, year) {
+        var parts = [];
+        if (album) parts.push(album);
+        if (year) parts.push(year);
+        return parts.join(' • ');
+    }
+
     function updateMediaSession(track) {
         if (!('mediaSession' in navigator)) return;
         try {
@@ -1097,42 +1170,343 @@
                 navigator.mediaSession.metadata = null;
                 return;
             }
-            if (track.isLive && state.liveNowPlaying) {
-                var parts = state.liveNowPlaying.split(' - ');
+            var artList = state.liveArtwork ? [{ src: state.liveArtwork, sizes: '600x600', type: 'image/jpeg' }] : [];
+            if (track.isLive && (state.liveTitle || state.liveNowPlaying)) {
                 navigator.mediaSession.metadata = new MediaMetadata({
-                    title: parts.length > 1 ? parts.slice(1).join(' - ') : state.liveNowPlaying,
-                    artist: parts.length > 1 ? parts[0] : (track.title || 'Live Radio'),
-                    album: track.title || 'Live Radio'
+                    title: state.liveTitle || state.liveNowPlaying,
+                    artist: state.liveArtist || track.title || 'Live Radio',
+                    album: state.liveAlbum || track.title || 'Live Radio',
+                    artwork: artList
                 });
                 return;
             }
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: track.title || 'Unknown',
                 artist: track.artist || track.sourceLabel || '',
-                album: track.album || ''
+                album: state.liveAlbum || track.album || '',
+                artwork: artList
             });
         } catch (err) { /* ignore */ }
     }
 
-    function setLiveNowPlaying(artist, title, raw) {
-        var display = '';
-        if (artist && title) display = artist + ' - ' + title;
-        else display = (title || raw || '').trim();
+    function updateLiveQualityChip(codec, bitrate) {
+        var q = [codec || '', bitrate ? (bitrate + 'k') : ''].filter(Boolean).join(' ');
+        state.liveQuality = q;
+        if (q && state.isLive) {
+            el.chipQuality.textContent = q;
+            el.chipQuality.classList.remove('hidden');
+        } else {
+            el.chipQuality.textContent = '';
+            el.chipQuality.classList.add('hidden');
+        }
+    }
 
+    function recordRadioHistory(track, artist, title, raw, album, year) {
+        if (!track || !track.isLive || !raw) return;
+        var top = state.radioHistory[0];
+        if (top && top.stationId === track.id && top.raw === raw) return;
+        var entry = {
+            id: 'hist-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            time: Date.now(),
+            stationId: track.id,
+            stationName: track.title,
+            artist: artist || '',
+            title: title || raw,
+            raw: raw,
+            album: album || '',
+            year: year || ''
+        };
+        state.radioHistory.unshift(entry);
+        if (state.radioHistory.length > MAX_HISTORY) {
+            state.radioHistory.length = MAX_HISTORY;
+        }
+        saveRadioHistory();
+        renderCounts();
+        if (state.drawerOpen && state.activeTab === 'history') renderHistoryList();
+    }
+
+    function backfillHistoryMeta(stationId, raw, album, year) {
+        if (!album && !year) return;
+        var changed = false;
+        for (var i = 0; i < Math.min(state.radioHistory.length, 5); i++) {
+            var h = state.radioHistory[i];
+            if (h.stationId === stationId && h.raw === raw) {
+                if (album && !h.album) { h.album = album; changed = true; }
+                if (year && !h.year) { h.year = year; changed = true; }
+                break;
+            }
+        }
+        if (changed) {
+            saveRadioHistory();
+            if (state.drawerOpen && state.activeTab === 'history') renderHistoryList();
+        }
+    }
+
+    function formatHistoryTime(ts) {
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        var now = new Date();
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mm = String(d.getMinutes()).padStart(2, '0');
+        if (d.toDateString() === now.toDateString()) {
+            return hh + ':' + mm;
+        }
+        var mon = d.toLocaleString('en-US', { month: 'short' });
+        return mon + ' ' + d.getDate() + ' · ' + hh + ':' + mm;
+    }
+
+    function buildSearchLinks(title, artist, album) {
+        var q = [title, artist, album].filter(Boolean).join(' ').trim();
+        var qLyrics = (q ? q + ' lyrics' : '').trim();
+        el.lyricsLinks.innerHTML = '';
+        if (!q) return;
+
+        var label = document.createElement('span');
+        label.textContent = 'Search:';
+        el.lyricsLinks.appendChild(label);
+
+        var items = [
+            ['Google', 'https://www.google.com/search?q=' + encodeURIComponent(qLyrics), 'ext-link'],
+            ['Genius', 'https://genius.com/search?q=' + encodeURIComponent(q), 'ext-link'],
+            ['YouTube', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q), 'ext-link yt-link']
+        ];
+        items.forEach(function (pair) {
+            var a = document.createElement('a');
+            a.className = pair[2];
+            a.href = pair[1];
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = pair[0];
+            el.lyricsLinks.appendChild(a);
+        });
+    }
+
+    function stripLrcTimestamps(lrcText) {
+        return lrcText
+            .split(/\r?\n/)
+            .map(function (line) { return line.replace(/^\[\d+:\d+(?:\.\d+)?\]\s*/g, ''); })
+            .join('\n')
+            .trim();
+    }
+
+    function getCurrentLyricsQuery() {
+        if (state.lyricsOverrideQuery) {
+            return state.lyricsOverrideQuery;
+        }
+        var track = state.playingQueue[state.currentIndex];
+        if (state.isLive && (state.liveTitle || state.liveNowPlaying)) {
+            return {
+                title: state.liveTitle || state.liveNowPlaying,
+                artist: state.liveArtist || '',
+                album: state.liveAlbum || ''
+            };
+        }
+        if (track && (track.source === 'mp3' || track.source === 'local')) {
+            return {
+                title: track.title || '',
+                artist: track.artist || '',
+                album: state.liveAlbum || track.album || ''
+            };
+        }
+        return { title: '', artist: '', album: '' };
+    }
+
+    function loadLyricsForQuery(q) {
+        var title = (q && q.title) ? q.title.trim() : '';
+        var artist = (q && q.artist) ? q.artist.trim() : '';
+        var album = (q && q.album) ? q.album.trim() : '';
+
+        el.lyricsTrackLabel.textContent = (artist && title) ? (title + ' · ' + artist) : (title || artist || '');
+        buildSearchLinks(title, artist, album);
+
+        if (!title) {
+            el.lyricsBody.textContent = 'No active song to look up lyrics.';
+            return;
+        }
+
+        var cacheKey = (artist + '|' + title).toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(state.lyricsCache, cacheKey)) {
+            el.lyricsBody.textContent = state.lyricsCache[cacheKey] || 'Lyrics not found. Use the search links below.';
+            return;
+        }
+
+        el.lyricsBody.textContent = 'Searching lyrics...';
+
+        var finish = function (text) {
+            if (el.lyricsTrackLabel.textContent !== ((artist && title) ? (title + ' · ' + artist) : (title || artist || ''))) {
+                return;
+            }
+            var clean = (text || '').trim();
+            state.lyricsCache[cacheKey] = clean;
+            el.lyricsBody.textContent = clean || 'Lyrics not found. Use the search links below.';
+        };
+
+        var getUrl = artist
+            ? ('https://lrclib.net/api/get?artist_name=' + encodeURIComponent(artist) + '&track_name=' + encodeURIComponent(title) + (album ? '&album_name=' + encodeURIComponent(album) : ''))
+            : null;
+
+        var trySearch = function () {
+            var qStr = [artist, title].filter(Boolean).join(' ');
+            return fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(qStr))
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (list) {
+                    if (!Array.isArray(list) || list.length === 0) return '';
+                    var best = list.find(function (item) { return item.plainLyrics || item.syncedLyrics; });
+                    if (!best) return '';
+                    return best.plainLyrics || stripLrcTimestamps(best.syncedLyrics || '');
+                })
+                .catch(function () { return ''; });
+        };
+
+        var promise = getUrl
+            ? fetch(getUrl)
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data && (data.plainLyrics || data.syncedLyrics)) {
+                        return data.plainLyrics || stripLrcTimestamps(data.syncedLyrics || '');
+                    }
+                    return trySearch();
+                })
+                .catch(trySearch)
+            : trySearch();
+
+        promise.then(finish);
+    }
+
+    function toggleLyricsPanel(forceOpen) {
+        var next = typeof forceOpen === 'boolean' ? forceOpen : !state.lyricsOpen;
+        state.lyricsOpen = next;
+        el.lyricsPanel.classList.toggle('hidden', !next);
+        el.btnLyrics.classList.toggle('active', next);
+        el.btnLyrics.setAttribute('aria-expanded', next ? 'true' : 'false');
+        if (next) {
+            loadLyricsForQuery(getCurrentLyricsQuery());
+        } else {
+            state.lyricsOverrideQuery = null;
+        }
+    }
+
+    function enrichTrackMetadata(artist, title, streamArtwork, streamAlbum, token, stationId, raw) {
+        var query = [artist, title].filter(Boolean).join(' ').trim();
+        if (streamArtwork) setDiscArtwork(streamArtwork);
+        if (streamAlbum) {
+            state.liveAlbum = streamAlbum;
+            var initMeta = formatAlbumMeta(state.liveAlbum, state.liveYear);
+            el.liveAlbumMeta.textContent = initMeta;
+            el.liveAlbumMeta.classList.toggle('hidden', !initMeta);
+        }
+        if (!query || query.length < 3) return;
+
+        var cacheKey = query.toLowerCase();
+        var applyMeta = function (meta) {
+            if (token !== state.nowPlayingToken) return;
+            if (!meta) return;
+            if (meta.album) state.liveAlbum = meta.album;
+            if (meta.year) state.liveYear = meta.year;
+            if (meta.artwork && !streamArtwork) setDiscArtwork(meta.artwork);
+            var line = formatAlbumMeta(state.liveAlbum, state.liveYear);
+            el.liveAlbumMeta.textContent = line;
+            el.liveAlbumMeta.classList.toggle('hidden', !line);
+            var currentTrack = state.playingQueue[state.currentIndex];
+            if (currentTrack) updateMediaSession(currentTrack);
+            if (state.isLive && stationId && raw) {
+                backfillHistoryMeta(stationId, raw, state.liveAlbum, state.liveYear);
+            }
+            if (state.lyricsOpen && !state.lyricsOverrideQuery) {
+                buildSearchLinks(state.liveTitle || title, state.liveArtist || artist, state.liveAlbum || '');
+            }
+        };
+
+        if (Object.prototype.hasOwnProperty.call(state.metaCache, cacheKey)) {
+            applyMeta(state.metaCache[cacheKey]);
+            return;
+        }
+
+        fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(query) + '&entity=song&limit=1')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var item = data && Array.isArray(data.results) && data.results[0];
+                if (!item) {
+                    state.metaCache[cacheKey] = null;
+                    return;
+                }
+                var art = item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '600x600bb') : '';
+                var meta = {
+                    album: item.collectionName || '',
+                    year: item.releaseDate ? String(item.releaseDate).slice(0, 4) : '',
+                    artwork: art
+                };
+                state.metaCache[cacheKey] = meta;
+                applyMeta(meta);
+            })
+            .catch(function () {
+                // ignore metadata lookup failures
+            });
+    }
+
+    function setLiveNowPlaying(artist, title, raw, extra) {
+        var cleanArtist = (artist || '').trim();
+        var cleanTitle = (title || '').trim();
+        var display = '';
+        if (cleanArtist && cleanTitle) display = cleanArtist + ' - ' + cleanTitle;
+        else display = (cleanTitle || raw || '').trim();
+
+        var isSameSong = display === state.liveNowPlaying;
         state.liveNowPlaying = display;
+        state.liveArtist = cleanArtist;
+        state.liveTitle = cleanTitle || display;
+
+        if (extra && (extra.codec || extra.bitrate)) {
+            updateLiveQualityChip(extra.codec, extra.bitrate);
+        }
+
         if (display && state.isLive) {
-            el.liveTrackText.textContent = display;
+            el.liveTrackTitle.textContent = cleanTitle || display;
+            el.liveTrackArtist.textContent = cleanArtist ? ('— ' + cleanArtist) : '';
             el.liveTrackBox.title = display;
             el.liveTrackBox.classList.remove('hidden');
+
             var track = state.playingQueue[state.currentIndex];
+            if (!isSameSong) {
+                state.liveAlbum = (extra && extra.album) || '';
+                state.liveYear = '';
+                state.lyricsOverrideQuery = null;
+                setDiscArtwork((extra && extra.artwork) || '');
+                var initLine = formatAlbumMeta(state.liveAlbum, state.liveYear);
+                el.liveAlbumMeta.textContent = initLine;
+                el.liveAlbumMeta.classList.toggle('hidden', !initLine);
+
+                if (track) {
+                    recordRadioHistory(track, cleanArtist, cleanTitle || display, display, state.liveAlbum, '');
+                    enrichTrackMetadata(
+                        cleanArtist,
+                        cleanTitle || display,
+                        (extra && extra.artwork) || '',
+                        (extra && extra.album) || '',
+                        state.nowPlayingToken,
+                        track.id,
+                        display
+                    );
+                }
+                if (state.lyricsOpen) {
+                    loadLyricsForQuery({ title: cleanTitle || display, artist: cleanArtist, album: state.liveAlbum });
+                }
+            }
             if (track) {
                 document.title = display + ' - ' + track.title;
                 updateMediaSession(track);
             }
         } else {
-            el.liveTrackText.textContent = '';
+            state.liveAlbum = '';
+            state.liveYear = '';
+            el.liveTrackTitle.textContent = '';
+            el.liveTrackArtist.textContent = '';
+            el.liveAlbumMeta.textContent = '';
+            el.liveAlbumMeta.classList.add('hidden');
             el.liveTrackBox.title = '';
             el.liveTrackBox.classList.add('hidden');
+            setDiscArtwork('');
+            updateLiveQualityChip('', '');
         }
     }
 
@@ -1143,24 +1517,38 @@
             state.nowPlayingTimer = null;
         }
         if (clearText) {
-            setLiveNowPlaying('', '', '');
+            setLiveNowPlaying('', '', '', null);
         }
     }
 
     function parseIcyTitleString(metaStr) {
-        if (!metaStr) return { artist: '', title: '', raw: '' };
+        if (!metaStr) return { artist: '', title: '', raw: '', artwork: '', album: '' };
         var m = metaStr.match(/StreamTitle='([\s\S]*?)';/i) || metaStr.match(/StreamTitle='([\s\S]*?)'/i);
-        var raw = m && m[1] ? m[1].replace(/\s+/g, ' ').trim() : '';
+        var raw = m && m[1] ? decodeHtmlEntities(m[1]).replace(/\s+/g, ' ').trim() : '';
+        var artwork = '';
+        var album = '';
+        var um = metaStr.match(/StreamUrl='([\s\S]*?)';/i) || metaStr.match(/StreamUrl='([\s\S]*?)'/i);
+        if (um && um[1]) {
+            var uval = um[1].trim();
+            if (/^https?:\/\/.+\.(jpe?g|png|webp)(\?.*)?$/i.test(uval)) {
+                artwork = uval.replace(/^http:\/\//i, 'https://');
+            } else if (uval.indexOf('album=') !== -1) {
+                try {
+                    var params = new URLSearchParams(uval.replace(/^[?&]/, ''));
+                    album = decodeHtmlEntities((params.get('album') || '').trim());
+                } catch (err) { /* ignore */ }
+            }
+        }
         if (!raw || raw === '-' || /^[\d\s\-_/.,]+$/.test(raw) || /^nrjaudio_\d+/i.test(raw)) {
-            return { artist: '', title: '', raw: '' };
+            return { artist: '', title: '', raw: '', artwork: artwork, album: album };
         }
         var sep = raw.indexOf(' - ');
         if (sep > 0) {
             var artist = raw.slice(0, sep).trim();
             var title = raw.slice(sep + 3).trim();
-            if (artist && title) return { artist: artist, title: title, raw: artist + ' - ' + title };
+            if (artist && title) return { artist: artist, title: title, raw: artist + ' - ' + title, artwork: artwork, album: album };
         }
-        return { artist: '', title: raw, raw: raw };
+        return { artist: '', title: raw, raw: raw, artwork: artwork, album: album };
     }
 
     function fetchDirectIcy(url) {
@@ -1240,18 +1628,30 @@
         var applyResult = function (data) {
             if (token !== state.nowPlayingToken) return;
             if (!data) return;
+            if (data.codec || data.bitrate) {
+                updateLiveQualityChip(data.codec || '', data.bitrate || '');
+            }
             if (data.raw || data.title) {
-                setLiveNowPlaying(data.artist || '', data.title || '', data.raw || '');
+                setLiveNowPlaying(data.artist || '', data.title || '', data.raw || '', {
+                    codec: data.codec || '',
+                    bitrate: data.bitrate || '',
+                    artwork: data.artwork || '',
+                    album: data.album || ''
+                });
             }
         };
 
-        if (!isHttp) {
+        if (!isHttp || Date.now() < state.nowPlayingCooldownUntil) {
             fetchDirectIcy(track.url).then(applyResult);
             return;
         }
 
         fetch('/api/nowplaying?url=' + encodeURIComponent(track.url), { cache: 'no-store' })
             .then(function (res) {
+                if (res.status === 429) {
+                    state.nowPlayingCooldownUntil = Date.now() + 5 * 60 * 1000;
+                    throw new Error('Rate limited');
+                }
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 var ct = res.headers.get('content-type') || '';
                 if (ct.indexOf('application/json') === -1) throw new Error('Not JSON');
@@ -1409,7 +1809,15 @@
         updateMediaSession(track);
         renderList();
 
-        if (track.isLive) startNowPlayingPolling(track);
+        if (track.isLive) {
+            startNowPlayingPolling(track);
+        } else if ((track.source === 'mp3' || track.source === 'local') && track.artist && track.title) {
+            enrichTrackMetadata(track.artist, track.title, '', '', state.nowPlayingToken, track.id, '');
+            if (state.lyricsOpen) {
+                state.lyricsOverrideQuery = null;
+                loadLyricsForQuery({ title: track.title, artist: track.artist, album: track.album || '' });
+            }
+        }
         if (autoPlay) playAudio();
     }
 
@@ -2099,11 +2507,13 @@
         el.launchCountRadio.textContent = String(radioTotal);
         el.launchCountPodcast.textContent = String(podcastTotal);
         el.launchCountLove.textContent = String(loveTotal);
+        el.launchCountHistory.textContent = String(state.radioHistory.length);
 
         el.countMp3.textContent = String(mp3Total);
         el.countRadio.textContent = String(radioTotal);
         el.countPodcast.textContent = String(podcastTotal);
         el.countLove.textContent = String(loveTotal);
+        el.countHistory.textContent = String(state.radioHistory.length);
         el.countGithub.textContent = String(visibleMp3.length);
         el.countLocal.textContent = String(state.localTracks.length);
         el.btnRestoreDefaults.classList.toggle('hidden', !hasCatalogChanges());
@@ -2114,7 +2524,8 @@
             [el.launchMp3, 'mp3'],
             [el.launchRadio, 'radio'],
             [el.launchPodcast, 'podcast'],
-            [el.launchLove, 'love']
+            [el.launchLove, 'love'],
+            [el.launchHistory, 'history']
         ];
         launchers.forEach(function (pair) {
             pair[0].classList.toggle('active', state.drawerOpen && state.activeTab === pair[1]);
@@ -2161,7 +2572,8 @@
             [el.tabMp3, 'mp3'],
             [el.tabRadio, 'radio'],
             [el.tabPodcast, 'podcast'],
-            [el.tabLove, 'love']
+            [el.tabLove, 'love'],
+            [el.tabHistory, 'history']
         ];
         tabs.forEach(function (pair) {
             var active = state.activeTab === pair[1];
@@ -2183,6 +2595,8 @@
         el.btnClearLocal.classList.toggle('hidden', state.localTracks.length === 0);
         el.actionsRadio.classList.toggle('hidden', state.activeTab !== 'radio');
         el.actionsPodcast.classList.toggle('hidden', state.activeTab !== 'podcast');
+        el.actionsHistory.classList.toggle('hidden', state.activeTab !== 'history');
+        el.btnClearHistory.classList.toggle('hidden', state.radioHistory.length === 0);
         el.btnRefreshEpisodes.classList.toggle('hidden', !inEpisodeView);
         el.btnBackShows.classList.toggle('hidden', !inEpisodeView);
 
@@ -2600,6 +3014,121 @@
         el.trackList.appendChild(frag);
     }
 
+    function removeHistoryItem(id) {
+        state.radioHistory = state.radioHistory.filter(function (h) { return h.id !== id; });
+        saveRadioHistory();
+        renderCounts();
+        renderHistoryList();
+    }
+
+    function clearRadioHistory() {
+        if (state.radioHistory.length === 0) return;
+        state.radioHistory = [];
+        saveRadioHistory();
+        renderCounts();
+        renderHistoryList();
+    }
+
+    function renderHistoryList() {
+        var query = state.searchQuery.trim().toLowerCase();
+        var filtered = state.radioHistory.filter(function (h) {
+            if (!query) return true;
+            return ((h.title || '') + ' ' + (h.artist || '') + ' ' + (h.stationName || '') + ' ' + (h.album || '')).toLowerCase().indexOf(query) !== -1;
+        });
+
+        el.playlistHeading.textContent = 'History';
+        el.playlistCount.textContent = String(filtered.length);
+        el.playlistMeta.classList.toggle('hidden', filtered.length === state.radioHistory.length);
+        el.playlistSubinfo.textContent = '';
+        el.playlistFilteredInfo.textContent = filtered.length !== state.radioHistory.length ? (filtered.length + ' / ' + state.radioHistory.length) : '';
+        el.btnClearHistory.classList.toggle('hidden', state.radioHistory.length === 0);
+
+        el.trackList.innerHTML = '';
+        if (filtered.length === 0) {
+            showEmpty(state.radioHistory.length === 0 ? 'No radio history yet' : 'No matches', state.radioHistory.length === 0 ? 'Songs heard on live radio will appear here.' : '');
+            return;
+        }
+        el.trackList.classList.remove('hidden');
+        el.emptyState.classList.add('hidden');
+
+        var frag = document.createDocumentFragment();
+        filtered.forEach(function (h, idx) {
+            var li = document.createElement('li');
+            li.className = 'track-item';
+
+            var num = document.createElement('span');
+            num.className = 'track-num';
+            num.textContent = String(idx + 1);
+
+            var info = document.createElement('div');
+            info.className = 'track-info';
+            var title = document.createElement('div');
+            title.className = 'track-item-title';
+            title.textContent = h.title || h.raw;
+            title.title = h.raw;
+
+            var sub = document.createElement('div');
+            sub.className = 'track-item-sub';
+            var timeTag = createTag(formatHistoryTime(h.time), '');
+            sub.appendChild(timeTag);
+            if (h.stationName) {
+                sub.appendChild(createTag(h.stationName, 'tag-music'));
+            }
+            if (h.artist) {
+                var artistEl = document.createElement('span');
+                artistEl.className = 'track-item-artist';
+                artistEl.textContent = h.artist;
+                sub.appendChild(artistEl);
+            }
+            var albumLine = formatAlbumMeta(h.album, h.year);
+            if (albumLine) {
+                sub.appendChild(createTag(albumLine, 'tag-knowledge'));
+            }
+            info.appendChild(title);
+            info.appendChild(sub);
+
+            var actions = document.createElement('div');
+            actions.className = 'track-actions';
+
+            var ytQuery = [h.artist, h.title || h.raw, h.album].filter(Boolean).join(' ');
+            var yt = document.createElement('a');
+            yt.className = 'ext-link yt-link';
+            yt.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ytQuery);
+            yt.target = '_blank';
+            yt.rel = 'noopener noreferrer';
+            yt.title = 'Search on YouTube';
+            yt.textContent = 'YT';
+            yt.addEventListener('click', function (ev) { ev.stopPropagation(); });
+            actions.appendChild(yt);
+
+            var lyrBtn = document.createElement('button');
+            lyrBtn.type = 'button';
+            lyrBtn.className = 'track-edit';
+            lyrBtn.title = 'View Lyrics';
+            lyrBtn.setAttribute('aria-label', 'View lyrics');
+            lyrBtn.textContent = '♪';
+            lyrBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                state.lyricsOverrideQuery = { title: h.title || h.raw, artist: h.artist || '', album: h.album || '' };
+                toggleLyricsPanel(true);
+            });
+            actions.appendChild(lyrBtn);
+
+            actions.appendChild(createRemoveButton('Remove history item', function () {
+                removeHistoryItem(h.id);
+            }));
+
+            li.appendChild(num);
+            li.appendChild(info);
+            li.appendChild(actions);
+            li.addEventListener('click', function () {
+                if (h.stationId) playRadioStation(h.stationId);
+            });
+            frag.appendChild(li);
+        });
+        el.trackList.appendChild(frag);
+    }
+
     function renderList() {
         if (state.activeTab === 'mp3') {
             if (state.mp3Subtab === 'local') {
@@ -2613,6 +3142,8 @@
             renderRadioList();
         } else if (state.activeTab === 'podcast') {
             renderPodcastList();
+        } else if (state.activeTab === 'history') {
+            renderHistoryList();
         } else {
             renderLoveList();
         }
@@ -2659,11 +3190,29 @@
         // Restore defaults
         el.btnRestoreDefaults.addEventListener('click', restoreDefaults);
 
+        // Artwork error fallback
+        el.discArtwork.addEventListener('error', function () {
+            setDiscArtwork('');
+        });
+
+        // Lyrics toggle & close
+        el.btnLyrics.addEventListener('click', function () {
+            state.lyricsOverrideQuery = null;
+            toggleLyricsPanel();
+        });
+        el.btnCloseLyrics.addEventListener('click', function () {
+            toggleLyricsPanel(false);
+        });
+
+        // History clear
+        el.btnClearHistory.addEventListener('click', clearRadioHistory);
+
         // Launcher buttons on main player
         el.launchMp3.addEventListener('click', function () { toggleDrawerFromLauncher('mp3'); });
         el.launchRadio.addEventListener('click', function () { toggleDrawerFromLauncher('radio'); });
         el.launchPodcast.addEventListener('click', function () { toggleDrawerFromLauncher('podcast'); });
         el.launchLove.addEventListener('click', function () { toggleDrawerFromLauncher('love'); });
+        el.launchHistory.addEventListener('click', function () { toggleDrawerFromLauncher('history'); });
 
         // Drawer close & tabs
         el.btnCloseDrawer.addEventListener('click', closeDrawer);
@@ -2672,6 +3221,7 @@
         el.tabRadio.addEventListener('click', function () { switchTab('radio'); });
         el.tabPodcast.addEventListener('click', function () { switchTab('podcast'); });
         el.tabLove.addEventListener('click', function () { switchTab('love'); });
+        el.tabHistory.addEventListener('click', function () { switchTab('history'); });
 
         // MP3 sub-tabs
         el.subtabGithub.addEventListener('click', function () {

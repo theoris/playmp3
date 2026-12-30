@@ -55,8 +55,58 @@ function isJunkStreamTitle(raw) {
     return false;
 }
 
+function decodeHtmlEntities(str) {
+    if (!str || str.indexOf('&') === -1) return str;
+    return str
+        .replace(/&#(\d+);/g, (_, num) => {
+            const code = parseInt(num, 10);
+            return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : _;
+        })
+        .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+            const code = parseInt(hex, 16);
+            return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : _;
+        })
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&apos;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>');
+}
+
+function detectCodec(contentType) {
+    const ct = (contentType || '').toLowerCase();
+    if (ct.includes('mpeg') || ct.includes('mp3')) return 'MP3';
+    if (ct.includes('aacp') || ct.includes('aac') || ct.includes('mp4')) return 'AAC';
+    if (ct.includes('ogg') || ct.includes('opus')) return 'OGG';
+    if (ct.includes('flac')) return 'FLAC';
+    return '';
+}
+
+function extractStreamUrlMeta(metaString) {
+    if (!metaString) return { artwork: '', album: '' };
+    const m = metaString.match(/StreamUrl='([\s\S]*?)';/i) || metaString.match(/StreamUrl='([\s\S]*?)'/i);
+    if (!m || !m[1]) return { artwork: '', album: '' };
+    const val = m[1].trim();
+    let artwork = '';
+    let album = '';
+
+    if (/^https?:\/\/.+\.(jpe?g|png|webp)(\?.*)?$/i.test(val)) {
+        artwork = val.replace(/^http:\/\//i, 'https://');
+    } else if (val.includes('album=')) {
+        try {
+            const params = new URLSearchParams(val.replace(/^[?&]/, ''));
+            const a = (params.get('album') || '').trim();
+            if (a) album = decodeHtmlEntities(a);
+        } catch {
+            // ignore malformed StreamUrl query params
+        }
+    }
+    return { artwork, album };
+}
+
 function parseStreamTitle(rawTitle) {
-    const cleaned = rawTitle.replace(/\s+/g, ' ').replace(/^\s*-\s*/, '').replace(/\s*-\s*$/, '').trim();
+    const decoded = decodeHtmlEntities(rawTitle || '');
+    const cleaned = decoded.replace(/\s+/g, ' ').replace(/^\s*-\s*/, '').replace(/\s*-\s*$/, '').trim();
     if (isJunkStreamTitle(cleaned)) {
         return { raw: '', artist: '', title: '' };
     }
@@ -153,7 +203,9 @@ export async function onRequestGet(context) {
             signal: controller.signal
         });
 
-        const station = (resp.headers.get('icy-name') || '').trim();
+        const station = decodeHtmlEntities((resp.headers.get('icy-name') || '').trim());
+        const bitrate = (resp.headers.get('icy-br') || '').trim();
+        const codec = detectCodec(resp.headers.get('content-type') || '');
         const metaintRaw = resp.headers.get('icy-metaint');
         const metaint = metaintRaw ? parseInt(metaintRaw, 10) : 0;
 
@@ -167,9 +219,28 @@ export async function onRequestGet(context) {
                 raw: '',
                 artist: '',
                 title: '',
-                station
+                station,
+                bitrate,
+                codec,
+                artwork: '',
+                album: ''
             }, 200, 10);
         }
+
+        const buildMetaResponse = (metaSlice) => {
+            const metaStr = decodeMetaBytes(metaSlice);
+            const parsed = parseStreamTitle(extractStreamTitle(metaStr));
+            const extra = extractStreamUrlMeta(metaStr);
+            return jsonResponse(Object.assign({
+                ok: true,
+                supported: true,
+                station,
+                bitrate,
+                codec,
+                artwork: extra.artwork,
+                album: extra.album
+            }, parsed), 200, 10);
+        };
 
         reader = resp.body.getReader();
         const chunks = [];
@@ -192,16 +263,17 @@ export async function onRequestGet(context) {
                         raw: '',
                         artist: '',
                         title: '',
-                        station
+                        station,
+                        bitrate,
+                        codec,
+                        artwork: '',
+                        album: ''
                     }, 200, 10);
                 }
                 const cappedLen = Math.min(metaLen, MAX_META_BYTES);
                 neededBytes = metaint + 1 + cappedLen;
                 if (collected >= neededBytes) {
-                    const metaSlice = headerBuf.subarray(metaint + 1, metaint + 1 + cappedLen);
-                    const metaStr = decodeMetaBytes(metaSlice);
-                    const parsed = parseStreamTitle(extractStreamTitle(metaStr));
-                    return jsonResponse(Object.assign({ ok: true, supported: true, station }, parsed), 200, 10);
+                    return buildMetaResponse(headerBuf.subarray(metaint + 1, metaint + 1 + cappedLen));
                 }
             }
 
@@ -213,10 +285,7 @@ export async function onRequestGet(context) {
         if (collected > metaint + 1) {
             const buffer = concatChunks(chunks, collected);
             const metaLen = Math.min(buffer[metaint] * 16, MAX_META_BYTES, buffer.length - metaint - 1);
-            const metaSlice = buffer.subarray(metaint + 1, metaint + 1 + metaLen);
-            const metaStr = decodeMetaBytes(metaSlice);
-            const parsed = parseStreamTitle(extractStreamTitle(metaStr));
-            return jsonResponse(Object.assign({ ok: true, supported: true, station }, parsed), 200, 10);
+            return buildMetaResponse(buffer.subarray(metaint + 1, metaint + 1 + metaLen));
         }
 
         return jsonResponse({
@@ -225,7 +294,11 @@ export async function onRequestGet(context) {
             raw: '',
             artist: '',
             title: '',
-            station
+            station,
+            bitrate,
+            codec,
+            artwork: '',
+            album: ''
         }, 200, 10);
     } catch {
         return jsonResponse({
@@ -234,7 +307,11 @@ export async function onRequestGet(context) {
             raw: '',
             artist: '',
             title: '',
-            station: ''
+            station: '',
+            bitrate: '',
+            codec: '',
+            artwork: '',
+            album: ''
         }, 200, 10);
     } finally {
         clearTimeout(timer);
