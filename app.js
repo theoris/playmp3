@@ -138,6 +138,8 @@
         alertText: document.getElementById('alert-text'),
         alertClose: document.getElementById('alert-close'),
         trackSourcePill: document.getElementById('track-source-pill'),
+        discWrap: document.getElementById('disc-wrap'),
+        discLabelArt: document.getElementById('disc-label-art'),
         btnArtworkThumb: document.getElementById('btn-artwork-thumb'),
         liveArtworkImg: document.getElementById('live-artwork-img'),
         trackTitle: document.getElementById('track-title'),
@@ -1210,12 +1212,18 @@
         if (url) {
             el.liveArtworkImg.src = url;
             el.btnArtworkThumb.classList.remove('hidden');
+            el.discLabelArt.src = url;
+            el.discLabelArt.classList.remove('hidden');
+            el.discWrap.classList.add('has-label-art');
             if (!el.artworkModal.classList.contains('hidden')) {
                 el.artworkModalImg.src = url;
             }
         } else {
             el.liveArtworkImg.removeAttribute('src');
             el.artworkModalImg.removeAttribute('src');
+            el.discLabelArt.removeAttribute('src');
+            el.discLabelArt.classList.add('hidden');
+            el.discWrap.classList.remove('has-label-art');
             el.btnArtworkThumb.classList.add('hidden');
             closeArtworkModal();
         }
@@ -3262,6 +3270,11 @@
         el.artworkModalBackdrop.addEventListener('click', closeArtworkModal);
         el.liveArtworkImg.addEventListener('error', function () {
             setCoverArtwork('');
+        });
+        el.discLabelArt.addEventListener('error', function () {
+            el.discLabelArt.removeAttribute('src');
+            el.discLabelArt.classList.add('hidden');
+            el.discWrap.classList.remove('has-label-art');
         });
 
         // Lyrics toggle & close

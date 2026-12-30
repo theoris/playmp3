@@ -646,6 +646,7 @@ body {
     height: 196px;
     border-radius: 50%;
     position: relative;
+    overflow: hidden;
     display: grid;
     place-items: center;
     background: var(--disc-bg);
@@ -664,6 +665,8 @@ body {
 }
 
 .disc-inner {
+    position: relative;
+    overflow: hidden;
     width: 80px;
     height: 80px;
     border-radius: 50%;
@@ -671,9 +674,46 @@ body {
     display: grid;
     place-items: center;
     box-shadow: inset 0 0 0 6px var(--disc-core-ring);
+    transition: width 0.2s ease, height 0.2s ease;
+}
+
+.disc.has-label-art .disc-inner {
+    width: 96px;
+    height: 96px;
+    box-shadow:
+        inset 0 0 0 5px var(--disc-core-ring),
+        0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.disc-label-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    z-index: 0;
+    opacity: 0.92;
+    filter: saturate(0.95) contrast(1.04);
+    pointer-events: none;
+}
+
+.disc.has-label-art .disc-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(10, 12, 18, 0.54) 0%, rgba(10, 12, 18, 0.36) 28%, rgba(10, 12, 18, 0.04) 56%, rgba(0, 0, 0, 0.28) 100%);
+    box-shadow:
+        inset 0 0 0 5px var(--disc-core-ring),
+        inset 0 0 0 6px rgba(255, 255, 255, 0.14);
 }
 
 .eq-bars {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: flex-end;
     gap: 4px;
@@ -685,6 +725,11 @@ body {
     height: 6px;
     border-radius: 3px;
     background: var(--accent-fg);
+}
+
+.disc.has-label-art .eq-bars span {
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 .player-card.is-playing .eq-bars span:nth-child(1) { animation: eq 0.9s ease-in-out infinite 0s; }
@@ -2151,6 +2196,11 @@ body {
     .disc-inner {
         width: 66px;
         height: 66px;
+    }
+
+    .disc.has-label-art .disc-inner {
+        width: 78px;
+        height: 78px;
     }
 
     .launcher-bar {
