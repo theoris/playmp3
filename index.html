@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css?v=20261230134246">
+    <link rel="stylesheet" href="style.css?v=20261230134743">
 </head>
 <body>
     <div class="app">
@@ -353,6 +353,21 @@
                     <button type="button" class="pill lang-radio-only" data-lang="MN" data-tooltip="Mongolian" title="Mongolian">MN</button>
                     <button type="button" class="pill lang-radio-only" data-lang="IN" data-tooltip="Indian" title="Indian">IN</button>
                 </div>
+                <div id="filter-genres" class="pill-group filter-genres hidden" role="group" aria-label="Genre filter">
+                    <button type="button" class="pill active" data-genre="All">All Genres</button>
+                    <button type="button" class="pill" data-genre="Pop">Pop</button>
+                    <button type="button" class="pill" data-genre="Rock">Rock</button>
+                    <button type="button" class="pill" data-genre="Country">Country</button>
+                    <button type="button" class="pill" data-genre="Rap">Rap / Hip-Hop</button>
+                    <button type="button" class="pill" data-genre="Reggae">Reggae</button>
+                    <button type="button" class="pill" data-genre="Instrumental">Instrumental</button>
+                    <button type="button" class="pill" data-genre="Jazz">Jazz / Blues</button>
+                    <button type="button" class="pill" data-genre="Chill">Chill / Lo-Fi</button>
+                    <button type="button" class="pill" data-genre="Electronic">Electronic / Dance</button>
+                    <button type="button" class="pill" data-genre="Indie">Indie / Folk</button>
+                    <button type="button" class="pill" data-genre="Oldies">Oldies / Classics</button>
+                    <button type="button" class="pill" data-genre="News">News / Talk</button>
+                </div>
             </div>
 
             <div id="love-filter-bar" class="pill-group hidden" role="group" aria-label="Favorites filter">
@@ -536,8 +551,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js?v=20261230134246"></script>
-    <script src="mp3/playlist.js?v=20261230134246"></script>
-    <script src="app.js?v=20261230134246"></script>
+    <script src="data/catalog.js?v=20261230134743"></script>
+    <script src="mp3/playlist.js?v=20261230134743"></script>
+    <script src="app.js?v=20261230134743"></script>
 </body>
 </html>

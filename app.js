@@ -35,6 +35,21 @@
         Other: 'Other'
     };
 
+    var GENRE_MATCHERS = {
+        Pop: /pop|hits|bollywood|chanson|tarab|bolero/i,
+        Rock: /rock|alternative/i,
+        Country: /country|americana/i,
+        Rap: /rap|hip-hop|hiphop|g-funk|r&b/i,
+        Reggae: /reggae|dub|dancehall/i,
+        Instrumental: /instrumental|piano|guitar|classical|acoustic/i,
+        Jazz: /jazz|blues/i,
+        Chill: /chill|lounge|mellow|ambient|lo-fi|synthwave|focus|easy/i,
+        Electronic: /electronic|dance|house|eurodance|dj|beats/i,
+        Indie: /indie|folk|culture|eclectic/i,
+        Oldies: /oldies|\bclassic\b|classics|retro|70s|80s|90s/i,
+        News: /news|talk|knowledge|docs|analysis|public radio|dhamma|philosophy/i
+    };
+
     var SKINS = [
         { id: 'midnight', name: 'Midnight Studio', type: 'Dark Glass', colors: ['#0b0e14', '#151b28', '#38bdf8', '#818cf8'] },
         { id: 'winamp', name: 'Retro Winamp', type: 'Classic Retro', colors: ['#15171c', '#252830', '#39ff14', '#facc15'] },
@@ -99,6 +114,7 @@
         skin: 'midnight',
         categoryFilter: 'All',      // 'All' | 'Music' | 'Knowledge' | 'Custom'
         langFilter: 'All',          // 'All' | 'EN' | 'TH' | 'JP' | 'ZH' | 'ES' | 'FR' | 'RU' | 'AR'
+        genreFilter: 'All',
         loveTypeFilter: 'All',      // 'All' | 'mp3' | 'radio' | 'podcast' | 'local'
         searchQuery: '',
         isSeeking: false,
@@ -236,6 +252,7 @@
         filterBar: document.getElementById('filter-bar'),
         filterCategories: document.getElementById('filter-categories'),
         filterLangs: document.getElementById('filter-langs'),
+        filterGenres: document.getElementById('filter-genres'),
         loveFilterBar: document.getElementById('love-filter-bar'),
         searchInput: document.getElementById('search-input'),
         playlistMeta: document.getElementById('playlist-meta'),
@@ -1001,10 +1018,18 @@
         return true;
     }
 
+    function matchesGenreFilter(item) {
+        if (state.genreFilter === 'All') return true;
+        var rx = GENRE_MATCHERS[state.genreFilter];
+        if (!rx) return true;
+        return rx.test((item.genre || '') + ' ' + (item.name || ''));
+    }
+
     function getFilteredRadios() {
         var query = state.searchQuery.trim().toLowerCase();
         return getAllRadios().filter(function (r) {
             if (!matchesFilters(r)) return false;
+            if (!matchesGenreFilter(r)) return false;
             if (!query) return true;
             return (r.name + ' ' + (r.genre || '') + ' ' + (r.category || '') + ' ' + (r.lang || '')).toLowerCase().indexOf(query) !== -1;
         });
@@ -2088,6 +2113,7 @@
         el.formAddRadio.classList.add('hidden');
         state.categoryFilter = 'All';
         state.langFilter = 'All';
+        state.genreFilter = 'All';
         state.searchQuery = '';
         el.searchInput.value = '';
         state.activeTab = 'radio';
@@ -2367,6 +2393,7 @@
         el.formAddPodcast.classList.add('hidden');
         state.categoryFilter = 'All';
         state.langFilter = 'All';
+        state.genreFilter = 'All';
         state.searchQuery = '';
         el.searchInput.value = '';
         openPodcastShow(item.id, true);
@@ -2565,6 +2592,9 @@
         if (tab === 'podcast') {
             if (!['All', 'EN', 'TH'].includes(state.langFilter)) state.langFilter = 'All';
         }
+        if (tab !== 'radio') {
+            state.genreFilter = 'All';
+        }
         renderAll();
     }
 
@@ -2686,6 +2716,10 @@
         });
         el.filterLangs.querySelectorAll('.pill').forEach(function (btn) {
             btn.classList.toggle('active', btn.getAttribute('data-lang') === state.langFilter);
+        });
+        el.filterGenres.classList.toggle('hidden', state.activeTab !== 'radio');
+        el.filterGenres.querySelectorAll('.pill').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-genre') === state.genreFilter);
         });
         el.loveFilterBar.querySelectorAll('.pill').forEach(function (btn) {
             btn.classList.toggle('active', btn.getAttribute('data-love-type') === state.loveTypeFilter);
@@ -3431,6 +3465,13 @@
             var btn = e.target.closest('.pill');
             if (!btn) return;
             state.langFilter = btn.getAttribute('data-lang');
+            renderAll();
+        });
+        el.filterGenres.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-genre]');
+            if (!btn) return;
+            var next = btn.getAttribute('data-genre');
+            state.genreFilter = (state.genreFilter === next && next !== 'All') ? 'All' : next;
             renderAll();
         });
         el.loveFilterBar.addEventListener('click', function (e) {
