@@ -1093,6 +1093,54 @@ body {
     border-color: var(--accent);
 }
 
+.rec-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rec-chip-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.rec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    flex-shrink: 0;
+}
+
+.rec-chip-btn.recording {
+    color: #fff;
+    background: #dc2626;
+    border-color: #ef4444;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+}
+
+.rec-chip-btn.recording:hover {
+    color: #fff;
+    background: #b91c1c;
+    border-color: #f87171;
+}
+
+.rec-chip-btn.recording .rec-dot {
+    background: #fff;
+    animation: recPulse 1s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.3;
+        transform: scale(0.85);
+    }
+}
+
 /* Toggleable Lyrics Panel */
 .lyrics-panel {
     margin-top: 14px;
@@ -1883,6 +1931,15 @@ body {
     border-radius: var(--radius-sm);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     display: block;
+}
+
+/* Save Recorded MP3 Modal */
+.skin-modal-card.record-modal-card {
+    width: min(460px, 92vw);
+}
+
+#form-save-record .form-grid .field-label {
+    margin-bottom: 5px;
 }
 
 /* Edit Item Modal */

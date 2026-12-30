@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css?v=20261230131754">
+    <link rel="stylesheet" href="style.css?v=20261230132800">
 </head>
 <body>
     <div class="app">
@@ -153,6 +153,10 @@
                     <span id="chip-shuffle" class="status-chip">Shuffle: Off</span>
                     <span id="chip-quality" class="status-chip hidden"></span>
                     <button id="btn-lyrics" class="status-chip status-chip-btn" type="button" aria-expanded="false">Lyrics</button>
+                    <button id="btn-record" class="status-chip status-chip-btn rec-chip-btn" type="button" title="Record playing audio to local MP3" aria-pressed="false">
+                        <span class="rec-dot" aria-hidden="true"></span>
+                        <span id="btn-record-label">Rec MP3</span>
+                    </button>
                 </div>
 
                 <div id="lyrics-panel" class="lyrics-panel hidden" aria-label="Lyrics">
@@ -475,6 +479,46 @@
         </div>
     </div>
 
+    <!-- Save Recorded MP3 Modal -->
+    <div id="record-modal" class="skin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="record-modal-title">
+        <div id="record-modal-backdrop" class="skin-modal-backdrop"></div>
+        <div class="skin-modal-card record-modal-card panel">
+            <div class="skin-modal-header">
+                <div class="artwork-modal-meta">
+                    <h2 id="record-modal-title" class="skin-modal-title">Save Recorded MP3</h2>
+                    <p id="record-modal-meta" class="artwork-modal-sub"></p>
+                </div>
+                <button id="btn-close-record" class="icon-btn drawer-close-btn" type="button" aria-label="Discard recording">&times;</button>
+            </div>
+            <form id="form-save-record" class="edit-form" autocomplete="off">
+                <label class="field-label" for="rec-title-input">Title (ID3 TIT2)</label>
+                <input id="rec-title-input" class="form-input" type="text" placeholder="Song title">
+
+                <label class="field-label" for="rec-artist-input">Artist (ID3 TPE1)</label>
+                <input id="rec-artist-input" class="form-input" type="text" placeholder="Artist name">
+
+                <div class="form-grid">
+                    <div>
+                        <label class="field-label" for="rec-album-input">Album (ID3 TALB)</label>
+                        <input id="rec-album-input" class="form-input" type="text" placeholder="Album name">
+                    </div>
+                    <div>
+                        <label class="field-label" for="rec-year-input">Year (ID3 TYER)</label>
+                        <input id="rec-year-input" class="form-input" type="text" maxlength="4" placeholder="YYYY">
+                    </div>
+                </div>
+
+                <label class="field-label" for="rec-filename-input">File Name (.mp3)</label>
+                <input id="rec-filename-input" class="form-input" type="text" required>
+
+                <div class="edit-modal-actions">
+                    <button id="btn-discard-record" class="btn btn-danger" type="button">Discard</button>
+                    <button id="btn-save-record" class="btn btn-primary" type="submit">Save MP3</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <input id="input-files" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" class="hidden">
     <input id="input-folder" type="file" webkitdirectory directory multiple class="hidden">
 
@@ -491,8 +535,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js?v=20261230131754"></script>
-    <script src="mp3/playlist.js?v=20261230131754"></script>
-    <script src="app.js?v=20261230131754"></script>
+    <script src="data/catalog.js?v=20261230132800"></script>
+    <script src="mp3/playlist.js?v=20261230132800"></script>
+    <script src="app.js?v=20261230132800"></script>
 </body>
 </html>

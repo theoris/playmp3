@@ -12,6 +12,8 @@
     var HISTORY_KEY = 'app33_radio_history_v1';
     var MAX_EPISODES = 50;
     var MAX_HISTORY = 100;
+    var LAMEJS_CDN = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
+    var lameLoadPromise = null;
 
     var LANG_NAMES = {
         All: 'All Languages',
@@ -101,7 +103,26 @@
         searchQuery: '',
         isSeeking: false,
         dragDepth: 0,
-        hls: null
+        hls: null,
+        recording: {
+            active: false,
+            busy: false,
+            stream: null,
+            ownsTracks: false,
+            audioCtx: null,
+            sourceNode: null,
+            processorNode: null,
+            gainNode: null,
+            encoder: null,
+            mp3Chunks: [],
+            sampleRate: 44100,
+            samplesEncoded: 0,
+            timer: null,
+            meta: null,
+            pendingChunks: null,
+            pendingDuration: 0,
+            pendingArtworkUrl: ''
+        }
     };
 
     var el = {
@@ -147,6 +168,8 @@
         chipShuffle: document.getElementById('chip-shuffle'),
         chipQuality: document.getElementById('chip-quality'),
         btnLyrics: document.getElementById('btn-lyrics'),
+        btnRecord: document.getElementById('btn-record'),
+        btnRecordLabel: document.getElementById('btn-record-label'),
         lyricsPanel: document.getElementById('lyrics-panel'),
         lyricsHeading: document.getElementById('lyrics-heading'),
         lyricsTrackLabel: document.getElementById('lyrics-track-label'),
@@ -240,7 +263,19 @@
         btnCloseArtwork: document.getElementById('btn-close-artwork'),
         artworkModalTitle: document.getElementById('artwork-modal-title'),
         artworkModalSub: document.getElementById('artwork-modal-sub'),
-        artworkModalImg: document.getElementById('artwork-modal-img')
+        artworkModalImg: document.getElementById('artwork-modal-img'),
+        recordModal: document.getElementById('record-modal'),
+        recordModalBackdrop: document.getElementById('record-modal-backdrop'),
+        btnCloseRecord: document.getElementById('btn-close-record'),
+        recordModalMeta: document.getElementById('record-modal-meta'),
+        formSaveRecord: document.getElementById('form-save-record'),
+        recTitleInput: document.getElementById('rec-title-input'),
+        recArtistInput: document.getElementById('rec-artist-input'),
+        recAlbumInput: document.getElementById('rec-album-input'),
+        recYearInput: document.getElementById('rec-year-input'),
+        recFilenameInput: document.getElementById('rec-filename-input'),
+        btnDiscardRecord: document.getElementById('btn-discard-record'),
+        btnSaveRecord: document.getElementById('btn-save-record')
     };
 
     /* ---------------- Storage Helpers ---------------- */
@@ -1442,6 +1477,7 @@
             if (state.isLive && stationId && raw) {
                 backfillHistoryMeta(stationId, raw, state.liveAlbum, state.liveYear);
             }
+            syncActiveRecordingMeta();
             if (state.lyricsOpen && !state.lyricsOverrideQuery) {
                 buildSearchLinks(state.liveTitle || title, state.liveArtist || artist, state.liveAlbum || '');
             }
@@ -3240,6 +3276,27 @@
         // History clear
         el.btnClearHistory.addEventListener('click', clearRadioHistory);
 
+        // Local MP3 recording & save modal
+        el.btnRecord.addEventListener('click', function () {
+            if (state.recording.busy) return;
+            if (state.recording.active) stopMp3Recording();
+            else startMp3Recording();
+        });
+        el.btnCloseRecord.addEventListener('click', function () { closeRecordModal(true); });
+        el.btnDiscardRecord.addEventListener('click', function () { closeRecordModal(true); });
+        el.recordModalBackdrop.addEventListener('click', function () { closeRecordModal(true); });
+        el.formSaveRecord.addEventListener('submit', saveRecordedMp3);
+        var autoSyncRecFilename = function () {
+            if (!el.recFilenameInput.dataset.manual) {
+                el.recFilenameInput.value = buildSuggestedFilename(el.recArtistInput.value, el.recTitleInput.value);
+            }
+        };
+        el.recTitleInput.addEventListener('input', autoSyncRecFilename);
+        el.recArtistInput.addEventListener('input', autoSyncRecFilename);
+        el.recFilenameInput.addEventListener('input', function () {
+            el.recFilenameInput.dataset.manual = '1';
+        });
+
         // Launcher buttons on main player
         el.launchMp3.addEventListener('click', function () { toggleDrawerFromLauncher('mp3'); });
         el.launchRadio.addEventListener('click', function () { toggleDrawerFromLauncher('radio'); });
@@ -3453,7 +3510,8 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                if (!el.artworkModal.classList.contains('hidden')) closeArtworkModal();
+                if (!el.recordModal.classList.contains('hidden')) closeRecordModal(true);
+                else if (!el.artworkModal.classList.contains('hidden')) closeArtworkModal();
                 else if (!el.editModal.classList.contains('hidden')) closeEditModal();
                 else if (!el.skinModal.classList.contains('hidden')) closeSkinModal();
                 else if (state.drawerOpen) closeDrawer();
@@ -3513,6 +3571,562 @@
                 });
             } catch (err) { /* ignore */ }
         }
+    }
+
+    /* ---------------- Local Client-Side MP3 Recorder & ID3v2.3 ---------------- */
+
+    function ensureLameJs() {
+        if (window.lamejs && window.lamejs.Mp3Encoder) {
+            return Promise.resolve(window.lamejs);
+        }
+        if (lameLoadPromise) return lameLoadPromise;
+        lameLoadPromise = new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = LAMEJS_CDN;
+            script.async = true;
+            script.crossOrigin = 'anonymous';
+            script.onload = function () {
+                if (window.lamejs && window.lamejs.Mp3Encoder) {
+                    resolve(window.lamejs);
+                } else {
+                    lameLoadPromise = null;
+                    reject(new Error('MP3 encoder failed to initialize.'));
+                }
+            };
+            script.onerror = function () {
+                lameLoadPromise = null;
+                reject(new Error('Could not load MP3 encoder library. Check internet connection.'));
+            };
+            document.head.appendChild(script);
+        });
+        return lameLoadPromise;
+    }
+
+    function pad2(n) {
+        return n < 10 ? ('0' + n) : String(n);
+    }
+
+    function timestampSlug() {
+        var d = new Date();
+        return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' +
+            pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+    }
+
+    function sanitizeFilename(name) {
+        var base = String(name || '')
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        base = base.replace(/\.mp3$/i, '').replace(/[. ]+$/, '').trim();
+        if (!base) base = 'recording-' + timestampSlug();
+        if (base.length > 140) base = base.slice(0, 140).trim();
+        return base + '.mp3';
+    }
+
+    function buildSuggestedFilename(artist, title) {
+        var a = String(artist || '').trim();
+        var t = String(title || '').trim();
+        if (a && t) return sanitizeFilename(a + ' - ' + t);
+        if (t || a) return sanitizeFilename(t || a);
+        return sanitizeFilename('recording-' + timestampSlug());
+    }
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function encodeUtf16LeWithBom(str) {
+        var s = String(str || '');
+        var out = new Uint8Array(3 + s.length * 2);
+        out[0] = 0x01; // UTF-16 with BOM
+        out[1] = 0xFF;
+        out[2] = 0xFE;
+        for (var i = 0; i < s.length; i++) {
+            var code = s.charCodeAt(i);
+            out[3 + i * 2] = code & 0xff;
+            out[3 + i * 2 + 1] = (code >>> 8) & 0xff;
+        }
+        return out;
+    }
+
+    function writeUint32BE(arr, offset, val) {
+        arr[offset] = (val >>> 24) & 0xff;
+        arr[offset + 1] = (val >>> 16) & 0xff;
+        arr[offset + 2] = (val >>> 8) & 0xff;
+        arr[offset + 3] = val & 0xff;
+    }
+
+    function writeSynchsafe32(arr, offset, val) {
+        arr[offset] = (val >>> 21) & 0x7f;
+        arr[offset + 1] = (val >>> 14) & 0x7f;
+        arr[offset + 2] = (val >>> 7) & 0x7f;
+        arr[offset + 3] = val & 0x7f;
+    }
+
+    function buildId3Frame(id, payload) {
+        var frame = new Uint8Array(10 + payload.length);
+        for (var i = 0; i < 4; i++) {
+            frame[i] = id.charCodeAt(i) & 0x7f;
+        }
+        writeUint32BE(frame, 4, payload.length);
+        frame[8] = 0;
+        frame[9] = 0;
+        frame.set(payload, 10);
+        return frame;
+    }
+
+    function buildId3TextFrame(id, text) {
+        var clean = String(text || '').trim();
+        if (!clean) return null;
+        return buildId3Frame(id, encodeUtf16LeWithBom(clean));
+    }
+
+    function buildId3CommFrame(text) {
+        var clean = String(text || '').trim();
+        if (!clean) return null;
+        var payload = new Uint8Array(1 + 3 + 4 + 2 + clean.length * 2);
+        payload[0] = 0x01; // UTF-16 with BOM
+        payload[1] = 0x65; // 'e'
+        payload[2] = 0x6e; // 'n'
+        payload[3] = 0x67; // 'g'
+        payload[4] = 0xFF; // empty UTF-16LE description + null terminator
+        payload[5] = 0xFE;
+        payload[6] = 0x00;
+        payload[7] = 0x00;
+        payload[8] = 0xFF; // text BOM
+        payload[9] = 0xFE;
+        for (var i = 0; i < clean.length; i++) {
+            var code = clean.charCodeAt(i);
+            payload[10 + i * 2] = code & 0xff;
+            payload[10 + i * 2 + 1] = (code >>> 8) & 0xff;
+        }
+        return buildId3Frame('COMM', payload);
+    }
+
+    function buildId3ApicFrame(mime, imageBytes) {
+        if (!mime || !imageBytes || !imageBytes.length) return null;
+        var mimeStr = String(mime).toLowerCase().split(';')[0].trim();
+        var payload = new Uint8Array(1 + mimeStr.length + 1 + 1 + 1 + imageBytes.length);
+        var off = 0;
+        payload[off++] = 0x00; // ISO-8859-1 for mime & empty desc
+        for (var i = 0; i < mimeStr.length; i++) {
+            payload[off++] = mimeStr.charCodeAt(i) & 0x7f;
+        }
+        payload[off++] = 0x00; // mime null terminator
+        payload[off++] = 0x03; // Cover (front)
+        payload[off++] = 0x00; // empty desc null terminator
+        payload.set(imageBytes, off);
+        return buildId3Frame('APIC', payload);
+    }
+
+    function buildId3v23Tag(meta) {
+        var frames = [];
+        var fTitle = buildId3TextFrame('TIT2', meta && meta.title);
+        var fArtist = buildId3TextFrame('TPE1', meta && meta.artist);
+        var fAlbum = buildId3TextFrame('TALB', meta && meta.album);
+        var yearDigits = String((meta && meta.year) || '').replace(/\D/g, '').slice(0, 4);
+        var fYear = yearDigits.length === 4 ? buildId3TextFrame('TYER', yearDigits) : null;
+        var fComm = buildId3CommFrame(meta && meta.comment);
+        var fApic = (meta && meta.artworkBytes && meta.artworkMime)
+            ? buildId3ApicFrame(meta.artworkMime, meta.artworkBytes)
+            : null;
+
+        if (fTitle) frames.push(fTitle);
+        if (fArtist) frames.push(fArtist);
+        if (fAlbum) frames.push(fAlbum);
+        if (fYear) frames.push(fYear);
+        if (fComm) frames.push(fComm);
+        if (fApic) frames.push(fApic);
+
+        if (!frames.length) return new Uint8Array(0);
+
+        var totalFrameBytes = 0;
+        for (var i = 0; i < frames.length; i++) {
+            totalFrameBytes += frames[i].length;
+        }
+        var tag = new Uint8Array(10 + totalFrameBytes);
+        tag[0] = 0x49; // 'I'
+        tag[1] = 0x44; // 'D'
+        tag[2] = 0x33; // '3'
+        tag[3] = 0x03; // version 2.3
+        tag[4] = 0x00; // revision 0
+        tag[5] = 0x00; // flags
+        writeSynchsafe32(tag, 6, totalFrameBytes);
+        var off = 10;
+        for (var j = 0; j < frames.length; j++) {
+            tag.set(frames[j], off);
+            off += frames[j].length;
+        }
+        return tag;
+    }
+
+    function fetchArtworkBytesForId3(url) {
+        if (!url) return Promise.resolve(null);
+        return fetch(url, { mode: 'cors' })
+            .then(function (res) {
+                if (!res || !res.ok) return null;
+                var ct = String(res.headers.get('content-type') || '').toLowerCase().split(';')[0].trim();
+                if (ct !== 'image/jpeg' && ct !== 'image/png') return null;
+                return res.arrayBuffer().then(function (buf) {
+                    if (!buf || buf.byteLength === 0 || buf.byteLength > 2 * 1024 * 1024) return null;
+                    return { mime: ct, bytes: new Uint8Array(buf) };
+                });
+            })
+            .catch(function () {
+                return null;
+            });
+    }
+
+    function floatToInt16(floatArr) {
+        var len = floatArr.length;
+        var out = new Int16Array(len);
+        for (var i = 0; i < len; i++) {
+            var s = floatArr[i];
+            if (s > 1) s = 1;
+            else if (s < -1) s = -1;
+            out[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF);
+        }
+        return out;
+    }
+
+    function copyMp3Chunk(buf) {
+        if (!buf || !buf.length) return null;
+        return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    }
+
+    function getCurrentRecordingMeta() {
+        var track = state.playingQueue[state.currentIndex];
+        if (state.isLive && (state.liveTitle || state.liveNowPlaying)) {
+            return {
+                title: state.liveTitle || state.liveNowPlaying || '',
+                artist: state.liveArtist || '',
+                album: state.liveAlbum || '',
+                year: state.liveYear || '',
+                station: (track && track.title) || '',
+                artwork: state.liveArtwork || '',
+                rawKey: state.liveNowPlaying || ''
+            };
+        }
+        if (track) {
+            return {
+                title: track.title || '',
+                artist: track.artist || '',
+                album: state.liveAlbum || track.album || '',
+                year: state.liveYear || '',
+                station: track.isLive ? (track.title || '') : '',
+                artwork: state.liveArtwork || '',
+                rawKey: track.id || track.title || ''
+            };
+        }
+        return { title: '', artist: '', album: '', year: '', station: '', artwork: '', rawKey: '' };
+    }
+
+    function syncActiveRecordingMeta() {
+        var rec = state.recording;
+        if (!rec.active || !rec.meta) return;
+        if (rec.meta.rawKey && state.liveNowPlaying && rec.meta.rawKey === state.liveNowPlaying) {
+            if (!rec.meta.album && state.liveAlbum) rec.meta.album = state.liveAlbum;
+            if (!rec.meta.year && state.liveYear) rec.meta.year = state.liveYear;
+            if (!rec.meta.artwork && state.liveArtwork) rec.meta.artwork = state.liveArtwork;
+        }
+    }
+
+    function capturePlaybackStream() {
+        var canDirectCapture = state.playingSource === 'local' ||
+            (state.playingSource === 'mp3' && window.location.protocol !== 'file:');
+
+        if (canDirectCapture) {
+            var captureFn = el.audio.captureStream || el.audio.mozCaptureStream;
+            if (typeof captureFn === 'function') {
+                try {
+                    var directStream = captureFn.call(el.audio);
+                    if (directStream && directStream.getAudioTracks().length > 0) {
+                        return Promise.resolve({ stream: directStream, ownsTracks: false });
+                    }
+                } catch (err) {
+                    // Fall through to tab audio capture
+                }
+            }
+        }
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+            return Promise.reject(new Error('Tab audio capture requires Chrome or Edge over HTTPS or localhost.'));
+        }
+
+        return navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+            },
+            preferCurrentTab: true,
+            selfBrowserSurface: 'include',
+            systemAudio: 'include'
+        }).then(function (displayStream) {
+            var audioTracks = displayStream.getAudioTracks();
+            if (!audioTracks || audioTracks.length === 0) {
+                displayStream.getTracks().forEach(function (t) { t.stop(); });
+                throw new Error("No audio track shared. Select this browser tab and enable 'Share tab audio'.");
+            }
+            displayStream.getVideoTracks().forEach(function (t) {
+                t.enabled = false;
+            });
+            return { stream: displayStream, ownsTracks: true };
+        });
+    }
+
+    function updateRecordButtonUI() {
+        var rec = state.recording;
+        el.btnRecord.classList.toggle('recording', rec.active);
+        el.btnRecord.setAttribute('aria-pressed', rec.active ? 'true' : 'false');
+        el.btnRecord.disabled = rec.busy;
+        if (rec.busy) {
+            el.btnRecordLabel.textContent = 'Preparing...';
+        } else if (rec.active) {
+            var secs = rec.sampleRate > 0 ? (rec.samplesEncoded / rec.sampleRate) : 0;
+            el.btnRecordLabel.textContent = 'Stop • ' + formatTime(secs);
+        } else {
+            el.btnRecordLabel.textContent = 'Rec MP3';
+        }
+    }
+
+    function startMp3Recording() {
+        var rec = state.recording;
+        if (rec.active || rec.busy) return;
+        rec.busy = true;
+        updateRecordButtonUI();
+
+        ensureLameJs()
+            .then(function (lamejs) {
+                return capturePlaybackStream().then(function (cap) {
+                    return { lamejs: lamejs, cap: cap };
+                });
+            })
+            .then(function (ctxObj) {
+                var lamejs = ctxObj.lamejs;
+                var stream = ctxObj.cap.stream;
+                var ownsTracks = ctxObj.cap.ownsTracks;
+                var AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) {
+                    if (ownsTracks) stream.getTracks().forEach(function (t) { t.stop(); });
+                    throw new Error('Web Audio API is not supported in this browser.');
+                }
+
+                var audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+                    audioCtx.resume().catch(function () { /* ignore */ });
+                }
+                var audioTracks = stream.getAudioTracks();
+                var audioOnlyStream = new MediaStream(audioTracks);
+                var sourceNode = audioCtx.createMediaStreamSource(audioOnlyStream);
+                var processorNode = audioCtx.createScriptProcessor(4096, 2, 2);
+                var gainNode = audioCtx.createGain();
+                gainNode.gain.value = 0;
+
+                var sampleRate = audioCtx.sampleRate || 44100;
+                var encoder = new lamejs.Mp3Encoder(2, sampleRate, 192);
+
+                rec.stream = stream;
+                rec.ownsTracks = ownsTracks;
+                rec.audioCtx = audioCtx;
+                rec.sourceNode = sourceNode;
+                rec.processorNode = processorNode;
+                rec.gainNode = gainNode;
+                rec.encoder = encoder;
+                rec.mp3Chunks = [];
+                rec.sampleRate = sampleRate;
+                rec.samplesEncoded = 0;
+                rec.meta = getCurrentRecordingMeta();
+                rec.active = true;
+                rec.busy = false;
+
+                processorNode.onaudioprocess = function (evt) {
+                    if (!rec.active || !rec.encoder) return;
+                    var input = evt.inputBuffer;
+                    var leftFloat = input.getChannelData(0);
+                    var rightFloat = input.numberOfChannels > 1 ? input.getChannelData(1) : leftFloat;
+                    var leftInt16 = floatToInt16(leftFloat);
+                    var rightInt16 = floatToInt16(rightFloat);
+                    var encoded = rec.encoder.encodeBuffer(leftInt16, rightInt16);
+                    var chunk = copyMp3Chunk(encoded);
+                    if (chunk) rec.mp3Chunks.push(chunk);
+                    rec.samplesEncoded += leftFloat.length;
+                };
+
+                sourceNode.connect(processorNode);
+                processorNode.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                if (audioTracks[0]) {
+                    audioTracks[0].onended = function () {
+                        if (rec.active) stopMp3Recording();
+                    };
+                }
+
+                rec.timer = setInterval(updateRecordButtonUI, 500);
+                updateRecordButtonUI();
+            })
+            .catch(function (err) {
+                rec.busy = false;
+                rec.active = false;
+                updateRecordButtonUI();
+                var errName = err && err.name ? String(err.name) : '';
+                if (errName === 'NotAllowedError' || errName === 'AbortError') {
+                    return;
+                }
+                showBanner((err && err.message) ? err.message : 'Unable to start MP3 recording.');
+            });
+    }
+
+    function stopMp3Recording() {
+        var rec = state.recording;
+        if (!rec.active) return;
+        rec.active = false;
+
+        if (rec.timer) {
+            clearInterval(rec.timer);
+            rec.timer = null;
+        }
+
+        if (rec.processorNode) {
+            rec.processorNode.onaudioprocess = null;
+            try { rec.processorNode.disconnect(); } catch (err) { /* ignore */ }
+        }
+        if (rec.sourceNode) {
+            try { rec.sourceNode.disconnect(); } catch (err) { /* ignore */ }
+        }
+        if (rec.gainNode) {
+            try { rec.gainNode.disconnect(); } catch (err) { /* ignore */ }
+        }
+
+        if (rec.encoder) {
+            try {
+                var tail = copyMp3Chunk(rec.encoder.flush());
+                if (tail) rec.mp3Chunks.push(tail);
+            } catch (err) { /* ignore */ }
+        }
+
+        if (rec.audioCtx) {
+            try { rec.audioCtx.close(); } catch (err) { /* ignore */ }
+        }
+
+        if (rec.ownsTracks && rec.stream) {
+            rec.stream.getTracks().forEach(function (t) {
+                try { t.onended = null; t.stop(); } catch (err) { /* ignore */ }
+            });
+        }
+
+        var chunks = rec.mp3Chunks;
+        var totalBytes = 0;
+        for (var i = 0; i < chunks.length; i++) {
+            totalBytes += chunks[i].length;
+        }
+        var duration = rec.sampleRate > 0 ? (rec.samplesEncoded / rec.sampleRate) : 0;
+        var meta = rec.meta || {};
+
+        rec.stream = null;
+        rec.ownsTracks = false;
+        rec.audioCtx = null;
+        rec.sourceNode = null;
+        rec.processorNode = null;
+        rec.gainNode = null;
+        rec.encoder = null;
+        rec.mp3Chunks = [];
+        rec.samplesEncoded = 0;
+        updateRecordButtonUI();
+
+        if (totalBytes === 0) {
+            showBanner('No audio captured. Make sure audio is playing while recording.');
+            return;
+        }
+
+        rec.pendingChunks = chunks;
+        rec.pendingDuration = duration;
+        rec.pendingArtworkUrl = meta.artwork || '';
+        openRecordModal(meta, totalBytes, duration);
+    }
+
+    function openRecordModal(meta, totalBytes, duration) {
+        el.recTitleInput.value = (meta && meta.title) || '';
+        el.recArtistInput.value = (meta && meta.artist) || '';
+        el.recAlbumInput.value = (meta && meta.album) || '';
+        el.recYearInput.value = (meta && meta.year) || '';
+        delete el.recFilenameInput.dataset.manual;
+        el.recFilenameInput.value = buildSuggestedFilename(el.recArtistInput.value, el.recTitleInput.value);
+        el.recordModalMeta.textContent = formatTime(duration) + ' • ' + formatBytes(totalBytes) + ' • 192 kbps MP3';
+        el.btnSaveRecord.disabled = false;
+        el.btnSaveRecord.textContent = 'Save MP3';
+        el.recordModal.classList.remove('hidden');
+        setTimeout(function () {
+            try { el.recTitleInput.focus(); } catch (err) { /* ignore */ }
+        }, 0);
+    }
+
+    function closeRecordModal(discard) {
+        el.recordModal.classList.add('hidden');
+        if (discard) {
+            state.recording.pendingChunks = null;
+            state.recording.pendingDuration = 0;
+            state.recording.pendingArtworkUrl = '';
+            state.recording.meta = null;
+        }
+    }
+
+    function saveRecordedMp3(e) {
+        e.preventDefault();
+        var rec = state.recording;
+        if (!rec.pendingChunks || !rec.pendingChunks.length) {
+            closeRecordModal(true);
+            return;
+        }
+
+        var chunks = rec.pendingChunks;
+        var title = el.recTitleInput.value.trim();
+        var artist = el.recArtistInput.value.trim();
+        var album = el.recAlbumInput.value.trim();
+        var year = el.recYearInput.value.trim();
+        var station = (rec.meta && rec.meta.station) || '';
+        var comment = station ? ('Recorded from ' + station) : '';
+        var filename = sanitizeFilename(el.recFilenameInput.value || buildSuggestedFilename(artist, title));
+        var artworkUrl = rec.pendingArtworkUrl || '';
+
+        el.btnSaveRecord.disabled = true;
+        el.btnSaveRecord.textContent = 'Saving...';
+
+        fetchArtworkBytesForId3(artworkUrl)
+            .then(function (art) {
+                var id3Bytes = buildId3v23Tag({
+                    title: title,
+                    artist: artist,
+                    album: album,
+                    year: year,
+                    comment: comment,
+                    artworkMime: art ? art.mime : '',
+                    artworkBytes: art ? art.bytes : null
+                });
+                var parts = id3Bytes.length ? [id3Bytes].concat(chunks) : chunks;
+                var blob = new Blob(parts, { type: 'audio/mpeg' });
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 5000);
+                closeRecordModal(true);
+                showBanner('Saved ' + filename + ' locally to your device.', 'info');
+            })
+            .catch(function (err) {
+                el.btnSaveRecord.disabled = false;
+                el.btnSaveRecord.textContent = 'Save MP3';
+                showBanner((err && err.message) ? err.message : 'Failed to save MP3 file.');
+            });
     }
 
     function init() {
