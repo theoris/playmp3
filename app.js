@@ -117,8 +117,8 @@
         alertText: document.getElementById('alert-text'),
         alertClose: document.getElementById('alert-close'),
         trackSourcePill: document.getElementById('track-source-pill'),
-        discWrap: document.getElementById('disc-wrap'),
-        discArtwork: document.getElementById('disc-artwork'),
+        btnArtworkThumb: document.getElementById('btn-artwork-thumb'),
+        liveArtworkImg: document.getElementById('live-artwork-img'),
         trackTitle: document.getElementById('track-title'),
         btnFavCurrent: document.getElementById('btn-fav-current'),
         trackArtist: document.getElementById('track-artist'),
@@ -234,7 +234,13 @@
         btnCopyEditUrl: document.getElementById('btn-copy-edit-url'),
         editMetaRow: document.getElementById('edit-meta-row'),
         editCatInput: document.getElementById('edit-cat-input'),
-        editLangInput: document.getElementById('edit-lang-input')
+        editLangInput: document.getElementById('edit-lang-input'),
+        artworkModal: document.getElementById('artwork-modal'),
+        artworkModalBackdrop: document.getElementById('artwork-modal-backdrop'),
+        btnCloseArtwork: document.getElementById('btn-close-artwork'),
+        artworkModalTitle: document.getElementById('artwork-modal-title'),
+        artworkModalSub: document.getElementById('artwork-modal-sub'),
+        artworkModalImg: document.getElementById('artwork-modal-img')
     };
 
     /* ---------------- Storage Helpers ---------------- */
@@ -1143,16 +1149,40 @@
             .replace(/&gt;/gi, '>');
     }
 
-    function setDiscArtwork(url) {
+    function openArtworkModal() {
+        if (!state.liveArtwork) return;
+        var track = state.playingQueue[state.currentIndex];
+        var titleText = '';
+        if (state.liveTitle && state.liveArtist) {
+            titleText = state.liveTitle + ' — ' + state.liveArtist;
+        } else {
+            titleText = state.liveTitle || state.liveNowPlaying || (track && track.title) || 'Album Cover';
+        }
+        var subText = formatAlbumMeta(state.liveAlbum, state.liveYear) || (track && track.title && track.title !== titleText ? track.title : '');
+        el.artworkModalImg.src = state.liveArtwork;
+        el.artworkModalTitle.textContent = titleText;
+        el.artworkModalSub.textContent = subText;
+        el.artworkModalSub.classList.toggle('hidden', !subText);
+        el.artworkModal.classList.remove('hidden');
+    }
+
+    function closeArtworkModal() {
+        el.artworkModal.classList.add('hidden');
+    }
+
+    function setCoverArtwork(url) {
         state.liveArtwork = url || '';
         if (url) {
-            el.discArtwork.src = url;
-            el.discArtwork.classList.remove('hidden');
-            el.discWrap.classList.add('has-artwork');
+            el.liveArtworkImg.src = url;
+            el.btnArtworkThumb.classList.remove('hidden');
+            if (!el.artworkModal.classList.contains('hidden')) {
+                el.artworkModalImg.src = url;
+            }
         } else {
-            el.discArtwork.removeAttribute('src');
-            el.discArtwork.classList.add('hidden');
-            el.discWrap.classList.remove('has-artwork');
+            el.liveArtworkImg.removeAttribute('src');
+            el.artworkModalImg.removeAttribute('src');
+            el.btnArtworkThumb.classList.add('hidden');
+            closeArtworkModal();
         }
     }
 
@@ -1388,7 +1418,7 @@
 
     function enrichTrackMetadata(artist, title, streamArtwork, streamAlbum, token, stationId, raw) {
         var query = [artist, title].filter(Boolean).join(' ').trim();
-        if (streamArtwork) setDiscArtwork(streamArtwork);
+        if (streamArtwork) setCoverArtwork(streamArtwork);
         if (streamAlbum) {
             state.liveAlbum = streamAlbum;
             var initMeta = formatAlbumMeta(state.liveAlbum, state.liveYear);
@@ -1403,7 +1433,7 @@
             if (!meta) return;
             if (meta.album) state.liveAlbum = meta.album;
             if (meta.year) state.liveYear = meta.year;
-            if (meta.artwork && !streamArtwork) setDiscArtwork(meta.artwork);
+            if (meta.artwork && !streamArtwork) setCoverArtwork(meta.artwork);
             var line = formatAlbumMeta(state.liveAlbum, state.liveYear);
             el.liveAlbumMeta.textContent = line;
             el.liveAlbumMeta.classList.toggle('hidden', !line);
@@ -1471,7 +1501,7 @@
                 state.liveAlbum = (extra && extra.album) || '';
                 state.liveYear = '';
                 state.lyricsOverrideQuery = null;
-                setDiscArtwork((extra && extra.artwork) || '');
+                setCoverArtwork((extra && extra.artwork) || '');
                 var initLine = formatAlbumMeta(state.liveAlbum, state.liveYear);
                 el.liveAlbumMeta.textContent = initLine;
                 el.liveAlbumMeta.classList.toggle('hidden', !initLine);
@@ -1505,7 +1535,7 @@
             el.liveAlbumMeta.classList.add('hidden');
             el.liveTrackBox.title = '';
             el.liveTrackBox.classList.add('hidden');
-            setDiscArtwork('');
+            setCoverArtwork('');
             updateLiveQualityChip('', '');
         }
     }
@@ -3190,9 +3220,12 @@
         // Restore defaults
         el.btnRestoreDefaults.addEventListener('click', restoreDefaults);
 
-        // Artwork error fallback
-        el.discArtwork.addEventListener('error', function () {
-            setDiscArtwork('');
+        // Cover artwork thumbnail & lightbox modal
+        el.btnArtworkThumb.addEventListener('click', openArtworkModal);
+        el.btnCloseArtwork.addEventListener('click', closeArtworkModal);
+        el.artworkModalBackdrop.addEventListener('click', closeArtworkModal);
+        el.liveArtworkImg.addEventListener('error', function () {
+            setCoverArtwork('');
         });
 
         // Lyrics toggle & close
@@ -3420,7 +3453,8 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                if (!el.editModal.classList.contains('hidden')) closeEditModal();
+                if (!el.artworkModal.classList.contains('hidden')) closeArtworkModal();
+                else if (!el.editModal.classList.contains('hidden')) closeEditModal();
                 else if (!el.skinModal.classList.contains('hidden')) closeSkinModal();
                 else if (state.drawerOpen) closeDrawer();
                 return;

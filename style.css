@@ -663,19 +663,7 @@ body {
         inset 0 0 0 2px var(--accent-border);
 }
 
-.disc-artwork {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    z-index: 0;
-}
-
 .disc-inner {
-    position: relative;
-    z-index: 1;
     width: 80px;
     height: 80px;
     border-radius: 50%;
@@ -683,13 +671,6 @@ body {
     display: grid;
     place-items: center;
     box-shadow: inset 0 0 0 6px var(--disc-core-ring);
-    transition: width 0.2s ease, height 0.2s ease;
-}
-
-.disc.has-artwork .disc-inner {
-    width: 54px;
-    height: 54px;
-    opacity: 0.92;
 }
 
 .eq-bars {
@@ -1039,11 +1020,44 @@ body {
 .mode-status {
     margin-top: 12px;
     display: flex;
+    align-items: center;
     justify-content: center;
     gap: 8px;
     flex-wrap: wrap;
     font-size: 0.74rem;
     color: var(--text-dim);
+}
+
+.artwork-thumb-btn {
+    appearance: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--accent-border);
+    background: var(--surface-sub);
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.artwork-thumb-btn:hover {
+    transform: scale(1.08);
+    border-color: var(--accent);
+    box-shadow: 0 6px 16px var(--accent-glow);
+}
+
+.artwork-thumb-btn:active {
+    transform: scale(0.96);
+}
+
+.artwork-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .status-chip {
@@ -1834,6 +1848,41 @@ body {
 [data-tooltip]:focus-visible::after {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+}
+
+/* Expanded Album Cover Lightbox Modal */
+.skin-modal-card.artwork-modal-card {
+    width: min(440px, 92vw);
+}
+
+.artwork-modal-meta {
+    min-width: 0;
+    padding-right: 10px;
+}
+
+.artwork-modal-sub {
+    margin: 3px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.artwork-modal-body {
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+}
+
+.artwork-modal-img {
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    display: block;
 }
 
 /* Edit Item Modal */
