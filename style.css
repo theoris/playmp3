@@ -753,6 +753,41 @@ body {
     text-overflow: ellipsis;
 }
 
+.live-track-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    margin-top: 9px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.live-track-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--live);
+    flex-shrink: 0;
+    animation: live-pulse 1.5s ease-in-out infinite;
+}
+
+.live-track-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@keyframes live-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
 /* Favorite Heart Button */
 .fav-btn {
     appearance: none;

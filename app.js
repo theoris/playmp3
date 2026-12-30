@@ -71,6 +71,9 @@
         currentIndex: -1,
         isPlaying: false,
         isLive: false,
+        liveNowPlaying: '',
+        nowPlayingTimer: null,
+        nowPlayingToken: 0,
         loopMode: 'off',            // 'off' | 'all' | 'one'
         shuffle: false,
         shuffleOrder: [],
@@ -103,6 +106,8 @@
         trackTitle: document.getElementById('track-title'),
         btnFavCurrent: document.getElementById('btn-fav-current'),
         trackArtist: document.getElementById('track-artist'),
+        liveTrackBox: document.getElementById('live-track-box'),
+        liveTrackText: document.getElementById('live-track-text'),
         seekBar: document.getElementById('seek-bar'),
         currentTime: document.getElementById('current-time'),
         totalTime: document.getElementById('total-time'),
@@ -1092,12 +1097,227 @@
                 navigator.mediaSession.metadata = null;
                 return;
             }
+            if (track.isLive && state.liveNowPlaying) {
+                var parts = state.liveNowPlaying.split(' - ');
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: parts.length > 1 ? parts.slice(1).join(' - ') : state.liveNowPlaying,
+                    artist: parts.length > 1 ? parts[0] : (track.title || 'Live Radio'),
+                    album: track.title || 'Live Radio'
+                });
+                return;
+            }
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: track.title || 'Unknown',
                 artist: track.artist || track.sourceLabel || '',
                 album: track.album || ''
             });
         } catch (err) { /* ignore */ }
+    }
+
+    function setLiveNowPlaying(artist, title, raw) {
+        var display = '';
+        if (artist && title) display = artist + ' - ' + title;
+        else display = (title || raw || '').trim();
+
+        state.liveNowPlaying = display;
+        if (display && state.isLive) {
+            el.liveTrackText.textContent = display;
+            el.liveTrackBox.title = display;
+            el.liveTrackBox.classList.remove('hidden');
+            var track = state.playingQueue[state.currentIndex];
+            if (track) {
+                document.title = display + ' - ' + track.title;
+                updateMediaSession(track);
+            }
+        } else {
+            el.liveTrackText.textContent = '';
+            el.liveTrackBox.title = '';
+            el.liveTrackBox.classList.add('hidden');
+        }
+    }
+
+    function stopNowPlayingPolling(clearText) {
+        state.nowPlayingToken++;
+        if (state.nowPlayingTimer) {
+            clearInterval(state.nowPlayingTimer);
+            state.nowPlayingTimer = null;
+        }
+        if (clearText) {
+            setLiveNowPlaying('', '', '');
+        }
+    }
+
+    function parseIcyTitleString(metaStr) {
+        if (!metaStr) return { artist: '', title: '', raw: '' };
+        var m = metaStr.match(/StreamTitle='([\s\S]*?)';/i) || metaStr.match(/StreamTitle='([\s\S]*?)'/i);
+        var raw = m && m[1] ? m[1].replace(/\s+/g, ' ').trim() : '';
+        if (!raw || raw === '-' || /^[\d\s\-_/.,]+$/.test(raw) || /^nrjaudio_\d+/i.test(raw)) {
+            return { artist: '', title: '', raw: '' };
+        }
+        var sep = raw.indexOf(' - ');
+        if (sep > 0) {
+            var artist = raw.slice(0, sep).trim();
+            var title = raw.slice(sep + 3).trim();
+            if (artist && title) return { artist: artist, title: title, raw: artist + ' - ' + title };
+        }
+        return { artist: '', title: raw, raw: raw };
+    }
+
+    function fetchDirectIcy(url) {
+        if (!window.AbortController || !window.TextDecoder) return Promise.resolve(null);
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 5000);
+        var reader = null;
+        return fetch(url, {
+            method: 'GET',
+            headers: { 'Icy-MetaData': '1' },
+            signal: controller.signal
+        }).then(function (resp) {
+            var miRaw = resp.headers.get('icy-metaint');
+            var metaint = miRaw ? parseInt(miRaw, 10) : 0;
+            if (!resp.ok || !resp.body || !metaint || metaint <= 0 || metaint > 131072) {
+                if (resp.body) resp.body.cancel().catch(function () {});
+                return null;
+            }
+            reader = resp.body.getReader();
+            var chunks = [];
+            var collected = 0;
+            var needed = metaint + 1;
+
+            function concat(list, total) {
+                var out = new Uint8Array(total);
+                var off = 0;
+                for (var i = 0; i < list.length; i++) {
+                    out.set(list[i], off);
+                    off += list[i].length;
+                }
+                return out;
+            }
+
+            function pump() {
+                return reader.read().then(function (step) {
+                    if (step.done || !step.value) return null;
+                    chunks.push(step.value);
+                    collected += step.value.length;
+                    if (collected >= metaint + 1 && needed === metaint + 1) {
+                        var hdr = concat(chunks, collected);
+                        var mlen = hdr[metaint] * 16;
+                        if (mlen <= 0) return null;
+                        needed = metaint + 1 + Math.min(mlen, 4096);
+                        if (collected >= needed) {
+                            var slice = hdr.subarray(metaint + 1, needed);
+                            var end = slice.length;
+                            while (end > 0 && slice[end - 1] === 0) end--;
+                            var text = new TextDecoder('utf-8').decode(slice.subarray(0, end));
+                            return parseIcyTitleString(text);
+                        }
+                    }
+                    if (collected >= needed) {
+                        var buf = concat(chunks, collected);
+                        var s = buf.subarray(metaint + 1, needed);
+                        var e = s.length;
+                        while (e > 0 && s[e - 1] === 0) e--;
+                        var txt = new TextDecoder('utf-8').decode(s.subarray(0, e));
+                        return parseIcyTitleString(txt);
+                    }
+                    if (collected >= metaint + 4097) return null;
+                    return pump();
+                });
+            }
+            return pump();
+        }).catch(function () {
+            return null;
+        }).finally(function () {
+            clearTimeout(timer);
+            if (reader) reader.cancel().catch(function () {});
+            controller.abort();
+        });
+    }
+
+    function fetchNowPlaying(track, token) {
+        if (!track || !track.isLive || !track.url) return;
+        var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        var applyResult = function (data) {
+            if (token !== state.nowPlayingToken) return;
+            if (!data) return;
+            if (data.raw || data.title) {
+                setLiveNowPlaying(data.artist || '', data.title || '', data.raw || '');
+            }
+        };
+
+        if (!isHttp) {
+            fetchDirectIcy(track.url).then(applyResult);
+            return;
+        }
+
+        fetch('/api/nowplaying?url=' + encodeURIComponent(track.url), { cache: 'no-store' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var ct = res.headers.get('content-type') || '';
+                if (ct.indexOf('application/json') === -1) throw new Error('Not JSON');
+                return res.json();
+            })
+            .then(function (data) {
+                if (data && data.ok) {
+                    applyResult(data);
+                } else {
+                    throw new Error('Unsupported');
+                }
+            })
+            .catch(function () {
+                if (token !== state.nowPlayingToken) return;
+                fetchDirectIcy(track.url).then(applyResult);
+            });
+    }
+
+    function startNowPlayingPolling(track) {
+        stopNowPlayingPolling(false);
+        if (!track || !track.isLive) {
+            setLiveNowPlaying('', '', '');
+            return;
+        }
+        var token = state.nowPlayingToken;
+        fetchNowPlaying(track, token);
+        state.nowPlayingTimer = setInterval(function () {
+            if (state.isPlaying && state.isLive && !document.hidden && token === state.nowPlayingToken) {
+                fetchNowPlaying(track, token);
+            }
+        }, 18000);
+    }
+
+    function parseId3TextFrames(samples) {
+        if (!samples || !samples.length || !window.TextDecoder) return null;
+        var decUtf8 = new TextDecoder('utf-8');
+        var decLatin = new TextDecoder('iso-8859-1');
+        var title = '';
+        var artist = '';
+        for (var i = 0; i < samples.length; i++) {
+            var data = samples[i] && samples[i].data;
+            if (!data || data.length < 16) continue;
+            if (data[0] !== 0x49 || data[1] !== 0x44 || data[2] !== 0x33) continue; // 'ID3'
+            var pos = 10;
+            while (pos + 10 < data.length) {
+                var fid = String.fromCharCode(data[pos], data[pos + 1], data[pos + 2], data[pos + 3]);
+                var fsize = (data[pos + 4] << 24) | (data[pos + 5] << 16) | (data[pos + 6] << 8) | data[pos + 7];
+                if (fsize <= 0 || pos + 10 + fsize > data.length) break;
+                if (fid === 'TIT2' || fid === 'TPE1') {
+                    var payload = data.subarray(pos + 10, pos + 10 + fsize);
+                    var enc = payload[0];
+                    var txtBytes = payload.subarray(1);
+                    var txt = '';
+                    try {
+                        if (enc === 1 || enc === 2) txt = new TextDecoder('utf-16').decode(txtBytes);
+                        else if (enc === 3) txt = decUtf8.decode(txtBytes);
+                        else txt = decLatin.decode(txtBytes);
+                    } catch (err) { txt = ''; }
+                    txt = txt.replace(/\u0000/g, '').trim();
+                    if (fid === 'TIT2' && txt) title = txt;
+                    if (fid === 'TPE1' && txt) artist = txt;
+                }
+                pos += 10 + fsize;
+            }
+        }
+        return (title || artist) ? { artist: artist, title: title, raw: (artist && title) ? (artist + ' - ' + title) : (title || artist) } : null;
     }
 
     function setPlayingUI(playing) {
@@ -1120,6 +1340,11 @@
                 state.hls = hls;
                 hls.loadSource(track.url);
                 hls.attachMedia(el.audio);
+                hls.on(window.Hls.Events.FRAG_PARSING_METADATA, function (event, data) {
+                    if (!state.isLive || !data || !data.samples) return;
+                    var parsed = parseId3TextFrames(data.samples);
+                    if (parsed) setLiveNowPlaying(parsed.artist, parsed.title, parsed.raw);
+                });
                 hls.on(window.Hls.Events.ERROR, function (event, data) {
                     if (data && data.fatal) {
                         if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
@@ -1146,6 +1371,7 @@
     function loadTrackAt(index, autoPlay) {
         var queue = state.playingQueue;
         if (index < 0 || index >= queue.length) {
+            stopNowPlayingPolling(true);
             destroyHls();
             el.audio.pause();
             el.audio.removeAttribute('src');
@@ -1170,6 +1396,7 @@
         }
 
         hideBanner();
+        stopNowPlayingPolling(true);
         attachStreamSource(track);
 
         el.seekBar.value = '0';
@@ -1182,6 +1409,7 @@
         updateMediaSession(track);
         renderList();
 
+        if (track.isLive) startNowPlayingPolling(track);
         if (autoPlay) playAudio();
     }
 
@@ -1224,6 +1452,7 @@
     }
 
     function stopAudio() {
+        stopNowPlayingPolling(true);
         destroyHls();
         el.audio.pause();
         if (state.isLive) {
@@ -2566,11 +2795,20 @@
         // Audio events
         el.audio.addEventListener('play', function () {
             setPlayingUI(true);
+            var track = state.playingQueue[state.currentIndex];
+            if (track && track.isLive) startNowPlayingPolling(track);
             renderList();
         });
         el.audio.addEventListener('pause', function () {
             setPlayingUI(false);
+            stopNowPlayingPolling(false);
             renderList();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && state.isPlaying && state.isLive) {
+                var track = state.playingQueue[state.currentIndex];
+                if (track && track.isLive) fetchNowPlaying(track, state.nowPlayingToken);
+            }
         });
         el.audio.addEventListener('loadedmetadata', function () {
             if (state.isLive || !isFinite(el.audio.duration)) {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Audio Web Player</title>
-    <link rel="stylesheet" href="style.css?v=20261229133859">
+    <link rel="stylesheet" href="style.css?v=20261230125256">
 </head>
 <body>
     <div class="app">
@@ -59,6 +59,10 @@
                         <button id="btn-fav-current" class="fav-btn fav-btn-lg" type="button" title="Toggle Favorite" aria-label="Favorite current track" aria-pressed="false">&#9825;</button>
                     </div>
                     <p id="track-artist" class="track-artist">&nbsp;</p>
+                    <div id="live-track-box" class="live-track-box hidden" aria-live="polite">
+                        <span class="live-track-dot" aria-hidden="true"></span>
+                        <span id="live-track-text" class="live-track-text"></span>
+                    </div>
                 </div>
 
                 <div class="seek-group">
@@ -435,8 +439,8 @@
 
     <audio id="audio" preload="metadata"></audio>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <script src="data/catalog.js?v=20261229133859"></script>
-    <script src="mp3/playlist.js?v=20261229133859"></script>
-    <script src="app.js?v=20261229133859"></script>
+    <script src="data/catalog.js?v=20261230125256"></script>
+    <script src="mp3/playlist.js?v=20261230125256"></script>
+    <script src="app.js?v=20261230125256"></script>
 </body>
 </html>
