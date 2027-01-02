@@ -1,5 +1,5 @@
 window.MEDIA_CATALOG = {
-  "updatedAt": "2026-12-30T13:45:00Z",
+  "updatedAt": "2027-01-02T00:20:00Z",
   "radios": [
     {
       "id": "rp-main",
@@ -242,6 +242,186 @@ window.MEDIA_CATALOG = {
       "category": "Music",
       "lang": "EN",
       "url": "https://listen.181fm.com/181-chilled_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-power181",
+      "name": "181.FM - Power 181",
+      "genre": "Pop / Top 40 Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-power_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-uktop40",
+      "name": "181.FM - UK Top 40",
+      "genre": "UK Pop / Top 40 Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-uktop40_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-themix",
+      "name": "181.FM - The Mix",
+      "genre": "Pop / Hot AC Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-themix_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-office",
+      "name": "181.FM - The Office",
+      "genre": "Soft Pop / Easy Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-office_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-awesome80s",
+      "name": "181.FM - Awesome 80s",
+      "genre": "80s Pop / Classic Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-awesome80s_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-star90s",
+      "name": "181.FM - Star 90s",
+      "genre": "90s Pop / Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-star90s_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-capitaluk",
+      "name": "Capital FM UK",
+      "genre": "UK Pop / Hit Music",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://media-ice.musicradio.com/CapitalMP3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-heartuk",
+      "name": "Heart UK",
+      "genre": "Pop / Feel Good Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://media-ice.musicradio.com/HeartUKMP3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-pulse1027",
+      "name": "Pulse 102.7 FM",
+      "genre": "Pop / Top Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://a10.asurahosting.com:7100/radio.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-pop-onlyhit",
+      "name": "OnlyHit Top Hits",
+      "genre": "Pop / Chart Hits",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://api.onlyhit.us/tophits",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-smoothuk",
+      "name": "Smooth Chill UK",
+      "genre": "Chill / Downtempo / Ambient",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://media-ice.musicradio.com/SmoothChillMP3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-breeze",
+      "name": "181.FM - The Breeze",
+      "genre": "Chill / Smooth Jazz",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-breeze_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-mellowgold",
+      "name": "181.FM - Mellow Gold",
+      "genre": "Chill / Mellow Classic Pop",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-mellow_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-smoothac",
+      "name": "181.FM - Smooth AC",
+      "genre": "Chill / Soft Adult Contemporary",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://listen.181fm.com/181-smoothac_128k.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-radioart",
+      "name": "Radio Art - Chillout",
+      "genre": "Chill / Lounge / Ambient",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://live.radioart.com/fChillout.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-sleep",
+      "name": "Radio Art - Sleep",
+      "genre": "Chill / Ambient / Sleep",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://live.radioart.com/fSleep.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-asp",
+      "name": "Ambient Sleeping Pill",
+      "genre": "Ambient / Chill / Focus",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://radio.stereoscenic.com/asp-h",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-mod",
+      "name": "Stereoscenic Modern Ambient",
+      "genre": "Ambient / Chill / Space",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://radio.stereoscenic.com/mod-h",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-nightride",
+      "name": "Nightride FM - Nightride",
+      "genre": "Synthwave / Chill / Night",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://stream.nightride.fm/nightride.mp3",
+      "streamType": "audio"
+    },
+    {
+      "id": "en-chill-lofi",
+      "name": "LITT Live - Lo-Fi Chill",
+      "genre": "Lo-Fi / Chill / Instrumental",
+      "category": "Music",
+      "lang": "EN",
+      "url": "https://das-sa39.cdnstream1.com/5582_128",
       "streamType": "audio"
     },
     {

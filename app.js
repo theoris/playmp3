@@ -115,6 +115,7 @@
         categoryFilter: 'All',      // 'All' | 'Music' | 'Knowledge' | 'Custom'
         langFilter: 'All',          // 'All' | 'EN' | 'TH' | 'JP' | 'ZH' | 'ES' | 'FR' | 'RU' | 'AR'
         genreFilter: 'All',
+        filtersExpanded: window.innerWidth > 640,
         loveTypeFilter: 'All',      // 'All' | 'mp3' | 'radio' | 'podcast' | 'local'
         searchQuery: '',
         isSeeking: false,
@@ -250,6 +251,9 @@
         podcastLangInput: document.getElementById('podcast-lang-input'),
         btnCancelPodcast: document.getElementById('btn-cancel-podcast'),
         filterBar: document.getElementById('filter-bar'),
+        btnToggleFilters: document.getElementById('btn-toggle-filters'),
+        filterActiveCount: document.getElementById('filter-active-count'),
+        activeFilterSummary: document.getElementById('active-filter-summary'),
         filterCategories: document.getElementById('filter-categories'),
         filterLangs: document.getElementById('filter-langs'),
         filterGenres: document.getElementById('filter-genres'),
@@ -2705,7 +2709,7 @@
         el.btnBackShows.classList.toggle('hidden', !inEpisodeView);
 
         var showFilters = state.activeTab === 'radio' || (state.activeTab === 'podcast' && !inEpisodeView);
-        el.filterBar.classList.toggle('hidden', !showFilters);
+        renderActiveFilterSummary(showFilters);
         el.loveFilterBar.classList.toggle('hidden', state.activeTab !== 'love');
 
         el.filterLangs.querySelectorAll('.lang-radio-only').forEach(function (btn) {
@@ -2724,6 +2728,56 @@
         el.loveFilterBar.querySelectorAll('.pill').forEach(function (btn) {
             btn.classList.toggle('active', btn.getAttribute('data-love-type') === state.loveTypeFilter);
         });
+    }
+
+    function getActiveFilterChips() {
+        var chips = [];
+        if (state.categoryFilter !== 'All') {
+            chips.push({ type: 'cat', label: state.categoryFilter });
+        }
+        if (state.langFilter !== 'All') {
+            chips.push({ type: 'lang', label: state.langFilter });
+        }
+        if (state.activeTab === 'radio' && state.genreFilter !== 'All') {
+            chips.push({ type: 'genre', label: state.genreFilter });
+        }
+        return chips;
+    }
+
+    function renderActiveFilterSummary(showFilters) {
+        var chips = showFilters ? getActiveFilterChips() : [];
+        el.btnToggleFilters.classList.toggle('hidden', !showFilters);
+        el.btnToggleFilters.classList.toggle('expanded', showFilters && state.filtersExpanded);
+        el.btnToggleFilters.classList.toggle('has-active', chips.length > 0);
+        el.btnToggleFilters.setAttribute('aria-expanded', (showFilters && state.filtersExpanded) ? 'true' : 'false');
+
+        el.filterActiveCount.textContent = String(chips.length);
+        el.filterActiveCount.classList.toggle('hidden', chips.length === 0);
+
+        el.filterBar.classList.toggle('hidden', !(showFilters && state.filtersExpanded));
+
+        var showSummary = showFilters && !state.filtersExpanded && chips.length > 0;
+        el.activeFilterSummary.classList.toggle('hidden', !showSummary);
+        el.activeFilterSummary.innerHTML = '';
+        if (!showSummary) return;
+
+        chips.forEach(function (chip) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'active-filter-chip';
+            btn.setAttribute('data-clear-filter', chip.type);
+            btn.setAttribute('aria-label', 'Remove filter ' + chip.label);
+            btn.textContent = chip.label + ' ×';
+            el.activeFilterSummary.appendChild(btn);
+        });
+        if (chips.length > 1) {
+            var clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'active-filter-clear';
+            clearBtn.setAttribute('data-clear-filter', 'all');
+            clearBtn.textContent = 'Clear';
+            el.activeFilterSummary.appendChild(clearBtn);
+        }
     }
 
     function showEmpty(title, desc) {
@@ -3454,7 +3508,26 @@
             if (state.activePodcastShow) openPodcastShow(state.activePodcastShow.id, true);
         });
 
-        // Filter pills
+        // Filter toggle, active chips & pills
+        el.btnToggleFilters.addEventListener('click', function () {
+            state.filtersExpanded = !state.filtersExpanded;
+            renderTabsAndHeader();
+        });
+        el.activeFilterSummary.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-clear-filter]');
+            if (!btn) return;
+            var which = btn.getAttribute('data-clear-filter');
+            if (which === 'cat' || which === 'all') state.categoryFilter = 'All';
+            if (which === 'lang' || which === 'all') state.langFilter = 'All';
+            if (which === 'genre' || which === 'all') state.genreFilter = 'All';
+            renderAll();
+        });
+        el.trackList.addEventListener('scroll', function () {
+            if (window.innerWidth <= 640 && state.filtersExpanded && el.trackList.scrollTop > 36) {
+                state.filtersExpanded = false;
+                renderTabsAndHeader();
+            }
+        }, { passive: true });
         el.filterCategories.addEventListener('click', function (e) {
             var btn = e.target.closest('.pill');
             if (!btn) return;
